@@ -18,6 +18,7 @@ Coding-notation variants are resolved against the real NM_006005.3 sequence
 nonsense variant and that c.1549delC shifts the reading frame.
 """
 import re
+import unicodedata
 
 from wfs1 import (
     coding_to_aa_position,
@@ -177,6 +178,56 @@ class Variant:
 
 # --- Normalization ---------------------------------------------------------
 
+#: Characters that carry no meaning in a notation but ride along with a paste:
+#: zero-width spaces and joiners from web pages, and the byte-order mark that
+#: leads a cell copied out of a spreadsheet.
+_INVISIBLE = dict.fromkeys(map(ord, '​‌‍⁠﻿'))
+
+#: Characters a word processor or PDF substitutes for the ASCII ones HGVS uses.
+#: Typing c.1672C>T into Word and pasting it back yields the arrow; copying a
+#: range out of a PDF yields en dashes. Neither is the user's mistake.
+_SUBSTITUTIONS = {
+    '–': '-', '—': '-', '−': '-',        # en, em, minus
+    '→': '>', '⟶': '>', '⇒': '>', '»': '>',   # arrows
+    '‘': "'", '’': "'", '“': '"', '”': '"',   # smart quotes
+    ' ': ' ', ' ': ' ', ' ': ' ',        # non-breaking spaces
+}
+
+#: Wrapping a value in quotes or brackets is what a spreadsheet, a CSV or a
+#: chat client does to it, not something a person means.
+_WRAPPERS = '"\'`<>[]{}'
+
+
+def _normalize_text(text):
+    """Strip what a paste adds, without altering what the notation says."""
+    # NFKC folds compatibility forms, so fullwidth digits pasted from some
+    # East Asian input methods become the ASCII ones the patterns expect.
+    cleaned = unicodedata.normalize('NFKC', text)
+    cleaned = cleaned.translate(_INVISIBLE)
+    for source, target in _SUBSTITUTIONS.items():
+        cleaned = cleaned.replace(source, target)
+    cleaned = cleaned.strip().strip(_WRAPPERS).strip()
+    # Trailing sentence punctuation, from a notation quoted mid-sentence.
+    return cleaned.rstrip('.,;:-').strip()
+
+
+def _reject_if_not_ascii(segment):
+    """Catch letters that look Latin but are not.
+
+    A Greek Alpha or a Cyrillic es inside p.Arg558Cys renders identically to
+    the Latin letter, so the notation looks perfect and fails anyway. Without
+    this the message is "unrecognized notation" against text that appears
+    entirely correct, which is unfalsifiable from the user's side.
+    """
+    for character in segment:
+        if character.isalpha() and not character.isascii():
+            name = unicodedata.name(character, 'an unnamed character')
+            raise VariantParseError(
+                f'{segment!r} contains a non-Latin letter ({name}) that looks '
+                'like an ordinary one. This usually comes from copying out of '
+                'a document; retyping the notation will fix it')
+
+
 def _segments(text):
     """Split combined notation into candidate single-variant strings.
 
@@ -185,9 +236,9 @@ def _segments(text):
     twice. Protein segments come back first because they state the consequence
     directly.
     """
-    cleaned = text.strip().replace('–', '-').replace('—', '-')
+    cleaned = _normalize_text(text)
     parts = re.split(r'[;,]|\s*\(\s*|\s*\)\s*', cleaned)
-    parts = [p.strip().rstrip('.').strip() for p in parts]
+    parts = [_normalize_text(p) for p in parts]
     parts = [p for p in parts if p and p.lower() not in ('p', 'c')]
 
     protein = [p for p in parts if p.lower().startswith('p.')]
@@ -241,6 +292,8 @@ _P_RANGE = re.compile(r'^([A-Za-z]*\d+[A-Za-z]*?)_([A-Za-z]*\d+)(.*)$', re.I)
 
 # Start-codon loss: p.Met1?, p.M1?
 _P_START_LOSS = re.compile(rf'^({_AA})1\?$', re.I)
+#: p.Arg558= -- the residue is unchanged. Valid HGVS, outside the classification.
+_P_SYNONYMOUS = re.compile(rf'^({_AA})(\d+)=$', re.I)
 
 
 def _check_reference_residue(position, expected_one_letter, warnings):
@@ -379,6 +432,13 @@ def _classify_protein(segment):
         return Variant(segment, 'protein', 'missense', position,
                        reasons=reasons, warnings=warnings)
 
+    if _P_SYNONYMOUS.match(body):
+        raise VariantParseError(
+            f'{segment!r} describes a synonymous change, which leaves the '
+            'amino acid unaltered. The severity classification covers '
+            'missense, in-frame insertion/deletion, frameshift and nonsense '
+            'changes, so there is nothing here for it to score')
+
     raise VariantParseError(f'unrecognized protein notation: {segment!r}')
 
 
@@ -486,6 +546,20 @@ def _classify_coding(segment):
             'variant. The severity classification covers missense, in-frame '
             'insertion/deletion, frameshift and nonsense changes only, so this '
             'variant cannot be scored')
+
+    # c.-20 is upstream of the start codon and c.*20 downstream of the stop.
+    # Both are real HGVS and both lie outside the coding sequence, so they get
+    # the same explanation rather than reading as a typo.
+    if re.match(r'^-\d', body):
+        raise VariantParseError(
+            f'{segment!r} describes a position in the 5\' untranslated region, '
+            'before the start codon. The severity classification is defined '
+            'over coding changes only, so this variant cannot be scored')
+    if body.startswith('*'):
+        raise VariantParseError(
+            f'{segment!r} describes a position in the 3\' untranslated region, '
+            'after the stop codon. The severity classification is defined over '
+            'coding changes only, so this variant cannot be scored')
 
     match = _C_SUBSTITUTION.match(body)
     if match:
@@ -672,7 +746,13 @@ def parse_allele(text):
         raise VariantParseError(
             f'this allele lists {len(pieces)} variants in cis; '
             f'at most {MAX_CIS_VARIANTS} are accepted')
-    if len(pieces) < 2:
+    if len(pieces) == 1:
+        # Parse the surviving piece rather than the original text: a stray
+        # separator left behind while editing ("p.Arg558Cys & ") splits to one
+        # real variant plus nothing, and re-parsing the raw string would carry
+        # the dangling separator into the patterns and fail on valid notation.
+        return parse(pieces[0])
+    if not pieces:
         return parse(text)
 
     parsed, failures = [], []
@@ -722,8 +802,16 @@ def parse(text):
             f'notation is {len(text)} characters long; the longest variant '
             f'notation this accepts is {MAX_NOTATION_LENGTH}')
 
+    segments = _segments(text)
+    if not segments:
+        raise VariantParseError('no mutation supplied')
+
     failures = []
-    for segment in _segments(text):
+    for segment in segments:
+        # Before pattern-matching: a lookalike letter produces notation that
+        # reads as correct and matches nothing, and "unrecognized" is no help
+        # against text that looks right.
+        _reject_if_not_ascii(segment)
         lowered = segment.lower()
         try:
             if lowered.startswith('p.'):

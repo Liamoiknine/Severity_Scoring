@@ -396,3 +396,91 @@ class TestPositionsOutsideTheProtein:
     def test_a_backwards_range_is_refused(self):
         with pytest.raises(VariantParseError, match='ends before it begins'):
             parse('p.Leu563_Tyr554del')
+
+
+class TestPastedInput:
+    """Notation as it actually arrives, rather than as it is written down.
+
+    A researcher copies a variant out of a paper, a spreadsheet cell, a Word
+    document or a chat message. Each of those adds something: a word processor
+    turns > into an arrow and - into an en dash, a web page carries a
+    zero-width space, a spreadsheet wraps the value in quotes. None of it is
+    the user's mistake, and none of it changes what the notation says, so none
+    of it should be a rejection.
+    """
+
+    @pytest.mark.parametrize('pasted', [
+        'p.Arg558Cys\n',
+        'p.Arg558Cys\t',
+        'p.Arg558Cys\r\n',
+        'p.Arg558Cys ',          # non-breaking space
+        '​p.Arg558Cys',          # zero-width space, from a web page
+        '﻿p.Arg558Cys',          # byte-order mark, from a spreadsheet
+        '"p.Arg558Cys"',              # quoted by a CSV export
+        "'p.Arg558Cys'",
+        'p.Arg558Cys.',               # quoted mid-sentence
+        'p.Arg558Cys,',
+        '  p.Arg558Cys  ',
+        'p.(Arg558Cys)',
+        'p.Arg５５８Cys',  # fullwidth digits
+    ])
+    def test_a_pasted_variant_still_reads(self, pasted):
+        variant = parse_allele(pasted)
+        assert variant.consequence == 'missense'
+        assert variant.aa_start == 558
+
+    def test_a_word_processor_arrow_is_read_as_greater_than(self):
+        # Typing c.1672C>T into Word and pasting it back yields an arrow.
+        assert parse_allele('c.1672C→T').aa_start == 558
+
+    def test_an_en_dash_is_read_as_a_hyphen(self):
+        assert parse_allele('c.1230–1233delCTCT').frame == OUT_OF_FRAME
+
+    def test_a_lookalike_letter_is_named_rather_than_called_unrecognized(self):
+        # A Greek Alpha renders identically to a Latin A, so "unrecognized
+        # notation" would be unfalsifiable from the user's side.
+        greek = 'p.' + 'Α' + 'rg558Cys'
+        with pytest.raises(VariantParseError, match='non-Latin letter'):
+            parse_allele(greek)
+
+    @pytest.mark.parametrize('empty', ['', '   ', '​', '""', '()', '...', '-'])
+    def test_input_that_normalizes_to_nothing_reads_as_empty(self, empty):
+        # Echoing invisible characters back at someone explains nothing.
+        with pytest.raises(VariantParseError, match='no mutation supplied'):
+            parse_allele(empty)
+
+    @pytest.mark.parametrize('stray', ['p.Arg558Cys & ', ' & p.Arg558Cys',
+                                       'p.Arg558Cys + ', ' + p.Arg558Cys'])
+    def test_a_dangling_cis_separator_does_not_break_a_valid_allele(self, stray):
+        # Left behind while editing. The split leaves one real variant, and
+        # re-parsing the original text would carry the separator into the
+        # patterns and fail on notation that is otherwise perfectly good.
+        assert parse_allele(stray).aa_start == 558
+
+    def test_a_genuine_cis_pair_is_unaffected(self):
+        assert parse_allele('c.1549delC & c.1597C>T').frame == OUT_OF_FRAME
+
+
+class TestNotationOutsideTheClassification:
+    """Valid HGVS the scoring system does not cover.
+
+    These are not typos, and saying "unrecognized notation" invites someone to
+    hunt for a spelling mistake that is not there. Each says which kind of
+    variant it is and why it falls outside.
+    """
+
+    def test_an_intronic_position_says_so(self):
+        with pytest.raises(VariantParseError, match='intronic position'):
+            parse_allele('c.631+2T>G')
+
+    def test_a_five_prime_utr_position_says_so(self):
+        with pytest.raises(VariantParseError, match='5. untranslated region'):
+            parse_allele('c.-20A>G')
+
+    def test_a_three_prime_utr_position_says_so(self):
+        with pytest.raises(VariantParseError, match='3. untranslated region'):
+            parse_allele('c.*20A>G')
+
+    def test_a_synonymous_change_says_so(self):
+        with pytest.raises(VariantParseError, match='synonymous'):
+            parse_allele('p.Arg558=')
