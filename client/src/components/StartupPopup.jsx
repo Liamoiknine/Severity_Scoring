@@ -25,10 +25,10 @@ function StartupPopup() {
   }
 
   return (
-    <div className="startup-popup-overlay" onClick={handleClose}>
-      <div className="startup-popup-content" onClick={(e) => e.stopPropagation()}>
-        <button className="startup-popup-close" onClick={handleClose}>×</button>
-        <div className="startup-popup-body">
+    <div className="overlay" onClick={handleClose}>
+      <div className="modal startup-popup" onClick={(e) => e.stopPropagation()}>
+        <button className="modal__close" onClick={handleClose}>×</button>
+        <div className="modal__body stack">
           <h2>Welcome!</h2>
           <p>
             Please note, the application may take 30-60 seconds to load initially as the server starts up. After that it will function normally.
@@ -36,7 +36,7 @@ function StartupPopup() {
           <p>
             Thanks for your patience!
           </p>
-          <button className="startup-popup-button" onClick={handleClose}>
+          <button className="btn btn--primary" onClick={handleClose}>
             Got it!
           </button>
         </div>

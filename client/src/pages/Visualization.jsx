@@ -1,18 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import TrackingList from '../components/TrackingList';
 import D3ScatterPlot from '../components/D3ScatterPlot';
 import D3ViolinPlot from '../components/D3ViolinPlot';
 import D3BoxPlot from '../components/D3BoxPlot';
 import StatsCards from '../components/StatsCards';
 import PatientInfoPanel from '../components/PatientInfoPanel';
-import Info from '../components/Info';
+import Info2 from '../components/Info2';
 import FilterBar from '../components/FilterBar';
 import StartupPopup from '../components/StartupPopup';
-import { scroller } from 'react-scroll';
 import '../styles/Visualization.css';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import colors from '../config/colors';
 
 
 // Auxialiary Functions:
@@ -57,11 +55,13 @@ function Visualization() {
   const [error, setError] = useState(null);
   const [isTrackingOpen, setIsTrackingOpen] = useState(true);
   const [trackedMutations, setTrackedMutations] = useState([]);
-  const [infoState, setInfoState] = useState("open")
   const [isInfoClosed, setIsInfoClosed] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [shouldScrollToPanel, setShouldScrollToPanel] = useState(false);
   const patientInfoPanelRef = useRef(null);
+  // The chart registers its reset handler here so the toolbar can trigger it;
+  // "Reset view" belongs with the other view controls, not inside the chart.
+  const resetViewRef = useRef(null);
 
   // runs upon start up
   useEffect(() => {
@@ -87,7 +87,6 @@ function Visualization() {
 
         const BASE = process.env.REACT_APP_API_URL || "http://localhost:3456/api";
         const url = `${BASE}/patients?${queryParams.toString()}`;
-        console.log('Fetching data from:', url);
         const patientsResponse = await fetch(url, { credentials: 'include' });
         //error handling
         if (!patientsResponse.ok) {
@@ -108,7 +107,6 @@ function Visualization() {
         const patientsData = await patientsResponse.json();
         //set apiData to the patients data
         setApiData(patientsData);
-        console.log('Updated apiData state:', patientsData);
         }
         setLoading(false);
 
@@ -184,6 +182,159 @@ function Visualization() {
   };
 
 
+  const handlePlotChange = (newPlotType) => {
+    setSelectedPlot(newPlotType);
+    if (newPlotType === 'scatter') {
+      setInputs(prev => ({
+        ...prev,
+        Manifestations: { Age_of_Onset_of: ['Diabetes Mellitus', 'Optic Atrophy'] },
+      }));
+    } else if (selectedPlot === 'scatter') {
+      setInputs(prev => ({ ...prev, Manifestations: { Age_of_Onset_of: null } }));
+      setSelectedPatient(null);
+      setShouldScrollToPanel(false);
+    }
+  };
+
+  // The plots take these arrays as props, and the D3 components rebuild their
+  // SVG whenever a prop identity changes. Deriving them during render handed
+  // over a new array every time anything on the page changed -- selecting a
+  // patient, toggling the tracking list -- so each chart was torn down and
+  // redrawn for reasons that had nothing to do with its data. Memoising keeps
+  // the identities stable until the underlying inputs actually change.
+  const filteredData = useMemo(() => {
+    if (!apiData || apiData.length === 0) return [];
+    return apiData.filter(item => {
+    // Check if the item matches all selected criteria
+    const sexValue = inputs.Selectors.Sex === 'Male' ? 0
+      : inputs.Selectors.Sex === 'Female' ? 1
+        : null;
+
+    const matchesSex = sexValue == null || item.sex === sexValue;
+    const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
+    return matchesSex && matchesSeverity;
+  });
+  }, [apiData, inputs]);
+
+  // Tracked patients, narrowed to those the current filters and manifestation
+  // selection would actually place on the chart.
+  const filterTracked = useMemo(() => {
+    let filterTracked = null;
+    if (selectedPlot === "scatter") {
+    filterTracked = trackedMutations.filter(item => {
+      // sex & severity checks
+      const sexValue =
+        inputs.Selectors.Sex === 'Male' ? 0 :
+          inputs.Selectors.Sex === 'Female' ? 1 :
+            null;
+      const matchesSex = sexValue == null || item.sex === sexValue;
+      const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
+
+      // manifestation checks
+      const selectedManifestations = inputs.Manifestations.Age_of_Onset_of || [];
+      const selected_1 = getManifestationKey(selectedManifestations[0]);
+      const selected_2 = getManifestationKey(selectedManifestations[1]);
+
+      const matchesManifestation = item[selected_1] != null && item[selected_2] != null;
+      
+      return matchesSex && matchesSeverity && matchesManifestation;
+    });
+    }
+    else {
+      filterTracked = trackedMutations.filter(item => {
+      // sex & severity checks (unchanged)
+      const sexValue =
+        inputs.Selectors.Sex === 'Male' ? 0 :
+          inputs.Selectors.Sex === 'Female' ? 1 :
+            null;
+      const matchesSex = sexValue == null || item.sex === sexValue;
+      const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
+
+      const sel = inputs.Manifestations.Age_of_Onset_of;
+      const key = sel && getManifestationKey(sel);
+      const matchesManifestation = key != null && item[key] != null;
+
+      return matchesSex && matchesSeverity && matchesManifestation;
+    });
+  }
+    return filterTracked;
+  }, [trackedMutations, inputs, selectedPlot]);
+
+  // One point per patient: {manifestation1, manifestation2, ageOfOnset1,
+  // ageOfOnset2, patientData}. Patients missing either manifestation drop out.
+  const scatterData = useMemo(() => {
+    return filteredData.flatMap(item => {
+    // Get the selected manifestations
+    const selectedManifestations = inputs.Manifestations.Age_of_Onset_of || [];
+
+    // If we don't have exactly two manifestations selected, return empty array
+    if (selectedManifestations.length !== 2) {
+      return [];
+    }
+
+    // Get the keys for the selected manifestations
+    const manifestation1Key = getManifestationKey(selectedManifestations[0]);
+    const manifestation2Key = getManifestationKey(selectedManifestations[1]);
+
+    // Only include patients that have both manifestations
+    if (item[manifestation1Key] === null || item[manifestation2Key] === null) {
+      return [];
+    }
+
+    // Return a single data point with both manifestations and full patient data
+    return [{
+      manifestation1: selectedManifestations[0],
+      manifestation2: selectedManifestations[1],
+      ageOfOnset1: item[manifestation1Key],
+      ageOfOnset2: item[manifestation2Key],
+      // Include full patient data for click functionality
+      patientData: {
+        allele_1: item.allele_1,
+        allele_2: item.allele_2,
+        inheritance: item.inheritance,
+        sex: item.sex,
+        age: item.age,
+        severity: item.severity,
+        dm: item.dm,
+        oa: item.oa,
+        di: item.di,
+        hl: item.hl,
+        id: item.id
+      }
+    }];
+  });
+  }, [filteredData, inputs]);
+
+  // One {manifestation, value} row per reported age of onset, for the box and
+  // violin plots.
+  const distributionData = useMemo(() => {
+    return filteredData.flatMap(item => {
+    // If a manifestation is selected, only include that one
+    const selectedManifestation = inputs.Manifestations.Age_of_Onset_of;
+    let manifestations;
+    if (selectedManifestation && typeof selectedManifestation === 'string') {
+      manifestations = [{ key: getManifestationKey(selectedManifestation), name: selectedManifestation }];
+    }
+    else {
+      manifestations = [
+        { key: 'dm', name: 'Diabetes Mellitus' },
+        { key: 'di', name: 'Diabetes Insipidus' },
+        { key: 'hl', name: 'Hearing Loss' },
+        { key: 'oa', name: 'Optic Atrophy' }
+      ];
+    }
+
+    return manifestations
+      .map(manifestation => ({
+        manifestation: manifestation.name,
+        // ?? not || : an age of onset of 0 is real data (congenital hearing
+        // loss in six registry patients), and a falsy check dropped them from
+        // the box and violin plots while /stats still counted them.
+        value: item[manifestation.key] ?? null
+      }));
+  }).filter(item => item.value !== null);
+  }, [filteredData, inputs]);
+
   const renderVisualization = () => {
     if (loading) {
       return <p>Loading data...</p>;
@@ -197,137 +348,9 @@ function Visualization() {
     }
 
     if (!apiData || apiData.length === 0) {
-      console.log('No API data available');
       return <p>No data available</p>;
     }
 
-    // Filter data based on selected inputs
-    const filteredData = apiData.filter(item => {
-      // Check if the item matches all selected criteria
-      const sexValue = inputs.Selectors.Sex === 'Male' ? 0
-        : inputs.Selectors.Sex === 'Female' ? 1
-          : null;
-
-      const matchesSex = sexValue == null || item.sex === sexValue;
-      const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
-      return matchesSex && matchesSeverity;
-    });
-
-    // determine filterTracked
-    let filterTracked = null;
-    if (selectedPlot === "scatter") {
-      filterTracked = trackedMutations.filter(item => {
-        // sex & severity checks
-        const sexValue =
-          inputs.Selectors.Sex === 'Male' ? 0 :
-            inputs.Selectors.Sex === 'Female' ? 1 :
-              null;
-        const matchesSex = sexValue == null || item.sex === sexValue;
-        const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
-
-        // manifestation checks
-        const selectedManifestations = inputs.Manifestations.Age_of_Onset_of || [];
-        const selected_1 = getManifestationKey(selectedManifestations[0]);
-        const selected_2 = getManifestationKey(selectedManifestations[1]);
-
-        const matchesManifestation = item[selected_1] != null && item[selected_2] != null;
-        
-        return matchesSex && matchesSeverity && matchesManifestation;
-      });
-    }
-    else {
-      filterTracked = trackedMutations.filter(item => {
-        // sex & severity checks (unchanged)
-        const sexValue =
-          inputs.Selectors.Sex === 'Male' ? 0 :
-            inputs.Selectors.Sex === 'Female' ? 1 :
-              null;
-        const matchesSex = sexValue == null || item.sex === sexValue;
-        const matchesSeverity = !inputs.Selectors.Severity_Score || item.severity === inputs.Selectors.Severity_Score;
-
-        const sel = inputs.Manifestations.Age_of_Onset_of;
-        const key = sel && getManifestationKey(sel);
-        const matchesManifestation = key != null && item[key] != null;
-
-        return matchesSex && matchesSeverity && matchesManifestation;
-      });
-    }
-
-
-
-
-    // Returns an array of dicts of the form {manifestation: xxx, ageOfOnset: xxx} for each manifestations for each patient
-    const scatterData = filteredData.flatMap(item => {
-      // Get the selected manifestations
-      const selectedManifestations = inputs.Manifestations.Age_of_Onset_of || [];
-
-      // If we don't have exactly two manifestations selected, return empty array
-      if (selectedManifestations.length !== 2) {
-        return [];
-      }
-
-      // Get the keys for the selected manifestations
-      const manifestation1Key = getManifestationKey(selectedManifestations[0]);
-      const manifestation2Key = getManifestationKey(selectedManifestations[1]);
-
-      // Only include patients that have both manifestations
-      if (item[manifestation1Key] === null || item[manifestation2Key] === null) {
-        return [];
-      }
-
-      // Return a single data point with both manifestations and full patient data
-      return [{
-        manifestation1: selectedManifestations[0],
-        manifestation2: selectedManifestations[1],
-        ageOfOnset1: item[manifestation1Key],
-        ageOfOnset2: item[manifestation2Key],
-        // Include full patient data for click functionality
-        patientData: {
-          allele_1: item.allele_1,
-          allele_2: item.allele_2,
-          inheritance: item.inheritance,
-          sex: item.sex,
-          age: item.age,
-          severity: item.severity,
-          dm: item.dm,
-          oa: item.oa,
-          di: item.di,
-          hl: item.hl,
-          id: item.id
-        }
-      }];
-    });
-
-    console.log('Processed scatter data:', scatterData);
-
-    // Create list of dicts of the form {manifestation: xxx, value: xxx}
-    const distributionData = filteredData.flatMap(item => {
-      // If a manifestation is selected, only include that one
-      const selectedManifestation = inputs.Manifestations.Age_of_Onset_of;
-      let manifestations;
-      if (selectedManifestation && typeof selectedManifestation === 'string') {
-        manifestations = [{ key: getManifestationKey(selectedManifestation), name: selectedManifestation }];
-      }
-      else {
-        manifestations = [
-          { key: 'dm', name: 'Diabetes Mellitus' },
-          { key: 'di', name: 'Diabetes Insipidus' },
-          { key: 'hl', name: 'Hearing Loss' },
-          { key: 'oa', name: 'Optic Atrophy' }
-        ];
-      }
-
-      return manifestations
-        .map(manifestation => ({
-          manifestation: manifestation.name,
-          value: item[manifestation.key] || null
-        }));
-    }).filter(item => item.value !== null); // Remove null values
-
-    console.log('Processed distribution data:', distributionData);
-
-    console.log("TRACKED", trackedMutations)
-    console.log("FILTERED", filterTracked)
 
     // returns selected plot
     switch (selectedPlot) {
@@ -338,7 +361,7 @@ function Visualization() {
             xKey="ageOfOnset1"
             yKey="ageOfOnset2"
             title={`Age of Onset: ${inputs.Manifestations.Age_of_Onset_of[0] || ''} vs ${inputs.Manifestations.Age_of_Onset_of[1] || ''}`}
-            color={colors.chartPrimary}
+            onResetRef={resetViewRef}
             filteredData={filterTracked}
             onPointClick={setSelectedPatient}
             onSeeAllClick={() => setShouldScrollToPanel(true)}
@@ -351,7 +374,7 @@ function Visualization() {
             xKey="manifestation"
             yKey="value"
             title="Age of Onset Distribution by Manifestation"
-            color={colors.chartPrimary}
+            onResetRef={resetViewRef}
             filteredData={filterTracked}
           />
         );
@@ -362,7 +385,7 @@ function Visualization() {
             xKey="manifestation"
             yKey="value"
             title="Age of Onset Patterns by Manifestation"
-            color={colors.chartPrimary}
+            onResetRef={resetViewRef}
             filteredData={filterTracked}
           />
         );
@@ -374,93 +397,82 @@ function Visualization() {
 
   return (
     <>
-    <StartupPopup />
-    <Navbar 
-      title="Data Visualization" 
-      current="vis"
-      showHelpButton={true}
-      onHelpClick={() => setIsInfoClosed(!isInfoClosed)}
-    ></Navbar>
-    <div className="app">
-    <div className="filter-bar-container-wrapper">
-      <FilterBar
-        inputs={inputs}
-        onInputChange={handleInputChange}
-        selectedPlot={selectedPlot}
-        setInputs={setInputs}
-        onPlotChange={(newPlotType) => {
-          setSelectedPlot(newPlotType);
-
-          // If switching to scatter plot, set default manifestations (keep existing Selectors)
-          if (newPlotType === 'scatter') {
-            setInputs(prev => ({
-              ...prev,
-              Manifestations: {
-                Age_of_Onset_of: ["Diabetes Mellitus", "Optic Atrophy"]
-              }
-            }));
-          }
-          // If switching away from scatter plot, clear all manifestation selections and reset patient info
-          else if (selectedPlot === 'scatter') {
-            setInputs(prev => ({
-              ...prev,
-              Manifestations: {
-                Age_of_Onset_of: null
-              }
-            }));
-            // Reset patient info panel when switching away from scatter plot
-            setSelectedPatient(null);
-            setShouldScrollToPanel(false);
-          }
-        }}
+      <StartupPopup />
+      <Navbar
+        title="Data Visualization"
+        current="vis"
+        showHelpButton={true}
+        onHelpClick={() => setIsInfoClosed(!isInfoClosed)}
       />
-      <button
-        className='tracking-toggle-new'
-        onClick={() => setIsTrackingOpen(open => !open)}
-      >
-        {isTrackingOpen ? 'Hide Tracking List' : 'Show Tracking List'}
-      </button>
-    </div>
-      
-      {/*This section contains the (title and subtite) + the toggle button + visualization container + statistics panel */}
-      <section className="visualization-header">
-        <Info isClosed={isInfoClosed} onToggle={() => setIsInfoClosed(true)}></Info>
-      </section>
-      <section className="visualization-section">
-        {/* vis container = container for vis-main */}
-        <div className="visualization-container">
-          {/* vis main = the vis-area + tracking list if opened */}
-          <div className={`visualization-main${isTrackingOpen ? ' with-tracking' : ''}`}>
-            <div className="visualization-area">
-              {renderVisualization()}
-            </div>
+      <Info2
+        isClosed={isInfoClosed}
+        onToggle={() => setIsInfoClosed(true)}
+        variant="visualization"
+      />
 
-            {isTrackingOpen && (<TrackingList
-              onListChange={setTrackedMutations}
-            />)}
-
+      {/* One filter row, above everything it scopes. */}
+      <div className="toolbar">
+        <div className="toolbar__inner">
+          <FilterBar
+            inputs={inputs}
+            onInputChange={handleInputChange}
+            selectedPlot={selectedPlot}
+            setInputs={setInputs}
+            onPlotChange={handlePlotChange}
+          />
+          <div className="toolbar__actions">
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => resetViewRef.current && resetViewRef.current()}
+            >
+              Reset view
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => setIsTrackingOpen(open => !open)}
+              aria-pressed={isTrackingOpen}
+            >
+              {isTrackingOpen ? 'Hide tracked' : 'Show tracked'}
+            </button>
           </div>
         </div>
-        <div className={`stats-row ${selectedPlot === 'scatter' ? 'with-patient-info' : 'full-width'}`}>
-          <div className={`stats-cards-wrapper ${selectedPlot === 'scatter' ? 'half-width' : 'full-width'}`}>
-            <StatsCards
-              manifestation={inputs.Manifestations.Age_of_Onset_of}
-              sex={inputs.Selectors.Sex}
-              severity={inputs.Selectors.Severity_Score}
-              selectedPlot={selectedPlot}
-            />
-          </div>
-          {selectedPlot === 'scatter' && (
-            <div className="patient-info-panel-container" ref={patientInfoPanelRef}>
-              <PatientInfoPanel patientData={selectedPatient} />
-            </div>
-          )}
-        </div>
+      </div>
 
+      {/*
+        One grid for the whole page. The rail spans both left-hand rows, so the
+        chart, the stats strip and the two side panels all share the same
+        gutters — previously the top row was 1fr/350px and the row beneath it
+        1fr/1fr, so nothing lined up.
+      */}
+      <main className={`dashboard${isTrackingOpen ? '' : ' dashboard--no-rail'}`}>
+        <section className="dashboard__chart surface">
+          {renderVisualization()}
+        </section>
 
-      </section>
-    </div>
-    <Footer />
+        <section className="dashboard__stats surface">
+          <StatsCards
+            manifestation={inputs.Manifestations.Age_of_Onset_of}
+            sex={inputs.Selectors.Sex}
+            severity={inputs.Selectors.Severity_Score}
+            selectedPlot={selectedPlot}
+          />
+        </section>
+
+        {isTrackingOpen && (
+          <aside className="dashboard__rail">
+            <TrackingList onListChange={setTrackedMutations} />
+            {selectedPlot === 'scatter' && (
+              <div ref={patientInfoPanelRef}>
+                <PatientInfoPanel patientData={selectedPatient} />
+              </div>
+            )}
+          </aside>
+        )}
+      </main>
+
+      <Footer />
     </>
   );
 }

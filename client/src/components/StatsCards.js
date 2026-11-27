@@ -61,7 +61,7 @@ export default function StatsCards({ manifestation, sex, severity, selectedPlot 
     }
 
     fetchStats();
-  }, [manifestation, sex, severity, selectedPlot]);
+  }, [manifestation, manifestationKey, sex, severity, selectedPlot]);
 
   // Get stats to display based on plot type
   const getStatsToDisplay = () => {

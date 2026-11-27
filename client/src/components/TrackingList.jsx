@@ -4,11 +4,25 @@ import '../styles/TrackingList.css';
 
 const BASE = process.env.REACT_APP_API_URL || "http://localhost:3456/api";
 
+// Color a newly tracked patient gets before the user picks one. Matches
+// --emphasis in tokens.css. It used to be #ff0000, which is the reserved
+// critical-status color — a tracked patient read as an error.
+const DEFAULT_TRACK_COLOR = '#eb6834';
+
+const formatSex = (sex) => {
+  if (sex === 0) return 'Male';
+  if (sex === 1) return 'Female';
+  return '—';
+};
+
+// An age of onset of 0 is real data, so these fields cannot fall back on falsiness.
+const formatValue = (value, fallback = '—') =>
+  (value === null || value === undefined || value === '') ? fallback : value;
+
 export default function TrackingList({ onListChange }) {
   const [mutations, setMutations] = useState([]);
   const [error, setError] = useState(null);
   const [showFullList, setShowFullList] = useState(false);
-  const [allCombinations, setAllCombinations] = useState([]);
   const [wolframPatients, setWolframPatients] = useState([]);
   const [dominantVariants, setDominantVariants] = useState([]);
   const [activeSection, setActiveSection] = useState('wolfram'); // 'wolfram' or 'dominant'
@@ -17,7 +31,7 @@ export default function TrackingList({ onListChange }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingPatient, setEditingPatient] = useState(null);
   const [editedName, setEditedName] = useState('');
-  const [editedColor, setEditedColor] = useState('#ff0000');
+  const [editedColor, setEditedColor] = useState(DEFAULT_TRACK_COLOR);
 
   const modalAllele1Ref = useRef();
   const modalAllele2Ref = useRef();
@@ -36,7 +50,7 @@ export default function TrackingList({ onListChange }) {
         ...item,
         expanded: false,
         name: item.name || `Patient ${idx + 1}`,
-        color: item.color || '#ff0000'
+        color: item.color || DEFAULT_TRACK_COLOR
       }));
       setMutations(updated);
       onListChange?.(updated);
@@ -83,7 +97,7 @@ export default function TrackingList({ onListChange }) {
   const handleEditClick = (patient, index) => {
     setEditingPatient({ ...patient, index });
     setEditedName(patient.name || `Patient ${index + 1}`);
-    setEditedColor(patient.color || '#ff0000');
+    setEditedColor(patient.color || DEFAULT_TRACK_COLOR);
     setShowEditModal(true);
   };
 
@@ -116,7 +130,7 @@ export default function TrackingList({ onListChange }) {
       setShowEditModal(false);
       setEditingPatient(null);
       setEditedName('');
-      setEditedColor('#ff0000');
+      setEditedColor(DEFAULT_TRACK_COLOR);
     } catch (err) {
       console.error('Error updating patient:', err);
       setError('Error updating patient: ' + err.message);
@@ -127,7 +141,7 @@ export default function TrackingList({ onListChange }) {
     setShowEditModal(false);
     setEditingPatient(null);
     setEditedName('');
-    setEditedColor('#ff0000');
+    setEditedColor(DEFAULT_TRACK_COLOR);
   };
 
   const fetchAllCombinations = async () => {
@@ -157,7 +171,6 @@ export default function TrackingList({ onListChange }) {
       
       setWolframPatients(wolfram);
       setDominantVariants(dominant);
-      setAllCombinations(combinations);
       setShowFullList(true);
     } catch (err) {
       console.error('Error fetching combinations:', err);
@@ -217,8 +230,6 @@ export default function TrackingList({ onListChange }) {
     setError(null);
     
     try {
-      const prevCount = mutations.length;
-
       const queryParams = new URLSearchParams();
       queryParams.append('allele1', allele1);
       // For dominant variants (null/undefined), send empty string; backend treats empty string as None
@@ -231,9 +242,11 @@ export default function TrackingList({ onListChange }) {
       const url = `${BASE}/check_alleles?${queryParams.toString()}`;
       const res = await fetch(url, { credentials: 'include' });
       if (!res.ok) {
-        const err = await res.json();
-        setError('Query Failed. Try again later.')
-        throw new Error(`${res.status}: ${err.error || res.statusText}`);
+        const err = await res.json().catch(() => ({}));
+        // Prefer the server's explanation (e.g. the tracking list being full)
+        // over a generic failure message.
+        setError(err.error || 'Query failed. Try again later.');
+        return;
       }
 
       const result = await res.json();
@@ -249,7 +262,7 @@ export default function TrackingList({ onListChange }) {
           ...item,
           expanded: false,
           name: item.name || `Patient ${idx + 1}`,
-          color: item.color || '#ff0000'
+          color: item.color || DEFAULT_TRACK_COLOR
         }));
         setMutations(updated);
         
@@ -272,7 +285,7 @@ export default function TrackingList({ onListChange }) {
         ...item,
         expanded: false,
         name: item.name || `Patient ${idx + 1}`,
-        color: item.color || '#ff0000'
+        color: item.color || DEFAULT_TRACK_COLOR
       }));
 
       setMutations(updated);
@@ -286,16 +299,16 @@ export default function TrackingList({ onListChange }) {
 
   return (
     <div className="tracking-list">
-      {error && <div className="alert-error">{error}</div>}
+      {error && <div className="alert alert--error">{error}</div>}
 
-      <h3>Tracking List</h3>
+      <h3 className="tracking-list__heading">Tracked patients</h3>
       
-      <p className="tracking-instruction">
+      <p className="hint">
         Add patients to track their data across visualizations. Click "Add Patient" to select from available combinations.
       </p>
 
       <div className="tracking-inputs">
-        <button className="see-full-list-button" onClick={fetchAllCombinations}>Add Patient</button>
+        <button className="btn btn--secondary btn--block" onClick={fetchAllCombinations}>Add patient</button>
         <div className="see-full-list-divider"></div>
       </div>
 
@@ -312,14 +325,14 @@ export default function TrackingList({ onListChange }) {
               </button>
               <div className="action-buttons">
                 <button
-                  className="edit-button"
+                  className="icon-btn"
                   onClick={() => handleEditClick(m, idx)}
                   aria-label="Edit patient"
                 >
                   <FaEdit />
             </button>
             <button
-              className="delete-button"
+              className="icon-btn icon-btn--danger"
               onClick={() => handleDelete(m.allele1, m.allele2)}
                   aria-label="Delete patient"
             >
@@ -330,13 +343,13 @@ export default function TrackingList({ onListChange }) {
             {m.expanded && (
               <div className="mutation-details">
                 <p><strong>First Allele:</strong> {m.allele1}</p>
-                <p><strong>Second Allele:</strong> {m.allele2 || '—'}</p>
-                <p><strong>Sex:</strong> {(m.sex === 0 ? "Male" : "Female") || '—'}</p>
-                <p><strong>Severity:</strong> {m.severity || '—'}</p>
-                <p><strong>Diabetes Mellitus:</strong> {m.dm || 'None'}</p>
-                <p><strong>Optic Atrophy:</strong> {m.oa || 'None'}</p>
-                <p><strong>Diabetes Insipidus:</strong> {m.di || 'None'}</p>
-                <p><strong>Hearing Loss:</strong> {m.hl || 'None'}</p>
+                <p><strong>Second Allele:</strong> {formatValue(m.allele2)}</p>
+                <p><strong>Sex:</strong> {formatSex(m.sex)}</p>
+                <p><strong>Severity:</strong> {formatValue(m.severity)}</p>
+                <p><strong>Diabetes Mellitus:</strong> {formatValue(m.dm, 'None')}</p>
+                <p><strong>Optic Atrophy:</strong> {formatValue(m.oa, 'None')}</p>
+                <p><strong>Diabetes Insipidus:</strong> {formatValue(m.di, 'None')}</p>
+                <p><strong>Hearing Loss:</strong> {formatValue(m.hl, 'None')}</p>
               </div>
             )}
           </li>
@@ -345,25 +358,30 @@ export default function TrackingList({ onListChange }) {
 
       {/* Modal for showing all allele combinations */}
       {showFullList && (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>All Allele Combinations</h3>
-              <button className="modal-close-button" onClick={handleCloseModal}>×</button>
+        <div className="overlay" onClick={handleCloseModal}>
+          <div className="modal modal--wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal__header">
+              <h3 className="modal__title">Registry allele combinations</h3>
+              <button className="modal__close" onClick={handleCloseModal}>×</button>
             </div>
-            <div className="modal-tabs">
-              <button 
-                className={`modal-tab ${activeSection === 'wolfram' ? 'active' : ''}`}
+            <div className="tabs modal-tabs">
+              <button
+                type="button"
+                className="tab"
+                role="tab"
+                aria-selected={activeSection === 'wolfram'}
                 onClick={() => setActiveSection('wolfram')}
               >
-                Wolfram Patients
+                Two alleles
               </button>
-              <div className="modal-tab-separator"></div>
-              <button 
-                className={`modal-tab ${activeSection === 'dominant' ? 'active' : ''}`}
+              <button
+                type="button"
+                className="tab"
+                role="tab"
+                aria-selected={activeSection === 'dominant'}
                 onClick={() => setActiveSection('dominant')}
               >
-                Dominant Variant
+                Single allele
               </button>
             </div>
             <div className="modal-search-filters">
@@ -373,7 +391,7 @@ export default function TrackingList({ onListChange }) {
                   id="modal-allele1-search"
                   ref={modalAllele1Ref}
                   type="text"
-                  className="modal-search-input"
+                  className="input"
                   placeholder="Search Allele 1..."
                   value={filterAllele1}
                   onChange={(e) => setFilterAllele1(e.target.value)}
@@ -385,7 +403,7 @@ export default function TrackingList({ onListChange }) {
                   id="modal-allele2-search"
                   ref={modalAllele2Ref}
                   type="text"
-                  className="modal-search-input"
+                  className="input"
                   placeholder="Search Allele 2..."
                   value={filterAllele2}
                   onChange={(e) => setFilterAllele2(e.target.value)}
@@ -393,7 +411,7 @@ export default function TrackingList({ onListChange }) {
                 />
               </div>
             </div>
-            <div className="modal-content">
+            <div className="modal__body modal__body--flush">
               {/* Wolfram Patients Section */}
               {activeSection === 'wolfram' && (
                 <ul className="allele-combinations-list">
@@ -410,7 +428,7 @@ export default function TrackingList({ onListChange }) {
                         </span>
                         {!isAdded && (
                           <button 
-                            className="add-patient-button"
+                            className="btn btn--primary btn--sm"
                             onClick={() => handleSelectPatient(combo.allele1, combo.allele2)}
                           >
                             Add
@@ -441,7 +459,7 @@ export default function TrackingList({ onListChange }) {
                         </span>
                         {!isAdded && (
                           <button 
-                            className="add-patient-button"
+                            className="btn btn--primary btn--sm"
                             onClick={() => handleSelectPatient(combo.allele1, null)}
                           >
                             Add
@@ -462,39 +480,39 @@ export default function TrackingList({ onListChange }) {
 
       {/* Edit Patient Modal */}
       {showEditModal && editingPatient && (
-        <div className="modal-overlay" onClick={handleCancelEdit}>
-          <div className="modal-container edit-modal-container" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Edit Patient</h3>
-              <button className="modal-close-button" onClick={handleCancelEdit}>×</button>
+        <div className="overlay" onClick={handleCancelEdit}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal__header">
+              <h3 className="modal__title">Edit tracked patient</h3>
+              <button className="modal__close" onClick={handleCancelEdit}>×</button>
             </div>
-            <div className="edit-modal-content">
+            <div className="modal__body">
               <div className="edit-patient-info">
-                <h4>Patient Information</h4>
+                <h4 className="tracking-list__subheading">Registry record</h4>
                 <div className="edit-info-grid">
                   <div className="edit-info-item">
                     <strong>First Allele:</strong> {editingPatient.allele1}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Second Allele:</strong> {editingPatient.allele2 || '—'}
+                    <strong>Second Allele:</strong> {formatValue(editingPatient.allele2)}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Sex:</strong> {(editingPatient.sex === 0 ? "Male" : "Female") || '—'}
+                    <strong>Sex:</strong> {formatSex(editingPatient.sex)}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Severity:</strong> {editingPatient.severity || '—'}
+                    <strong>Severity:</strong> {formatValue(editingPatient.severity)}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Diabetes Mellitus:</strong> {editingPatient.dm || 'None'}
+                    <strong>Diabetes Mellitus:</strong> {formatValue(editingPatient.dm, 'None')}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Optic Atrophy:</strong> {editingPatient.oa || 'None'}
+                    <strong>Optic Atrophy:</strong> {formatValue(editingPatient.oa, 'None')}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Diabetes Insipidus:</strong> {editingPatient.di || 'None'}
+                    <strong>Diabetes Insipidus:</strong> {formatValue(editingPatient.di, 'None')}
                   </div>
                   <div className="edit-info-item">
-                    <strong>Hearing Loss:</strong> {editingPatient.hl || 'None'}
+                    <strong>Hearing Loss:</strong> {formatValue(editingPatient.hl, 'None')}
                   </div>
                 </div>
               </div>
@@ -505,7 +523,7 @@ export default function TrackingList({ onListChange }) {
                   <input
                     id="edit-patient-name"
                     type="text"
-                    className="edit-input"
+                    className="input"
                     value={editedName}
                     onChange={(e) => setEditedName(e.target.value)}
                     placeholder="Enter patient name"
@@ -529,10 +547,10 @@ export default function TrackingList({ onListChange }) {
               </div>
 
               <div className="edit-modal-actions">
-                <button className="edit-save-button" onClick={handleSaveEdit}>
+                <button className="btn btn--primary" onClick={handleSaveEdit}>
                   Save
                 </button>
-                <button className="edit-cancel-button" onClick={handleCancelEdit}>
+                <button className="btn btn--secondary" onClick={handleCancelEdit}>
                   Cancel
                 </button>
               </div>

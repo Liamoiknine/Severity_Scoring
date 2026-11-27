@@ -1,0 +1,145 @@
+/*
+ * Base layer: reset, document defaults, shared element styling.
+ *
+ * This used to live at the top of Visualization.css, which meant the
+ * Visualization page owned the global reset for the whole app — including the
+ * Calculator page, which never imports it. Global rules belong in a global
+ * file.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Form controls do not inherit font-family from the document. Without this,
+ * every <button>, <input> and <select> in the app renders in the browser's
+ * default face — which is why the filter bar and tracking list were visibly a
+ * different typeface from everything around them.
+ */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* A visible focus ring for keyboard users, suppressed for mouse users. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}
+
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/*
+ * Chart text.
+ *
+ * d3's axis generators set font-family="sans-serif" and font-size="10" as
+ * presentation *attributes* on the axis group, so every tick label rendered in
+ * the browser's generic sans while the UI used the system stack. Inheritance
+ * cannot fix that — a presentation attribute beats an inherited value — but a
+ * CSS declaration beats a presentation attribute, so `svg text` is the lever.
+ */
+svg,
+svg text {
+  font-family: var(--font);
+}
+
+/* Numbers that line up in columns — axis ticks, table cells, stat rows. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible only to screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

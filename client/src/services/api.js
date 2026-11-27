@@ -13,6 +13,12 @@ export async function getScore(m1, m2){
   const url = new URL(`${BASE}/score`);
   url.searchParams.set('m1', m1);
   url.searchParams.set('m2', m2);
-  const res = await fetch(url, { credentials: 'include' })
-  return res.json();
+  const res = await fetch(url, { credentials: 'include' });
+  // The API returns {success, score, error} on both 200 and 400, so the caller
+  // reads the body either way. Only a non-JSON body needs to surface as a throw.
+  try {
+    return await res.json();
+  } catch (err) {
+    throw new Error(`API error ${res.status}`);
+  }
 }

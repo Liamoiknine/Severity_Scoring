@@ -3,16 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@tarekraafat/autocomplete.js": "^10.2.9",
     "d3": "^7.9.0",
-    "firebase": "^9.22.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^5.5.0",
     "react-router-dom": "^6.14.0",
-    "react-scripts": "5.0.1",
-    "react-scroll": "^1.9.3",
-    "recharts": "^2.5.0"
+    "react-scripts": "5.0.1"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -28,6 +24,11 @@
       "last 1 chrome version",
       "last 1 firefox version",
       "last 1 safari version"
+    ]
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app"
     ]
   }
 }

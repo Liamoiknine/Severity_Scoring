@@ -1,102 +1,77 @@
+/*
+ * Selected patient panel.
+ *
+ * Left-aligned label/value rows. The old version centered its heading and its
+ * empty state while the rows themselves were left-aligned, and used two
+ * different rgba() washes for zebra striping applied through JS-computed
+ * classnames. Striping is gone — a hairline between rows is quieter and the
+ * rows are short.
+ */
+
 .patient-info-panel {
-  background: var(--bg-secondary);
-  padding:20px 20px 20px 20px;
-  border-radius: 8px;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .patient-info-panel h3 {
-  font-size: 1.25rem;
-  margin-top: 0;
-  margin-bottom: 5px;
-  color: var(--primary-color);
-  border-bottom: 1px solid var(--border-primary);
-  text-align: center;
-  padding-bottom: 10px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
 }
 
-.patient-info-panel .no-selection {
-  color: var(--text-secondary);
-  font-style: italic;
-  text-align: center;
-  padding: 40px 20px;
+.patient-info-panel h4 {
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.no-selection {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
 }
 
 .patient-info-content {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: var(--s-4);
 }
 
 .info-section {
-  border-bottom: 1px solid var(--border-primary);
-  padding-bottom: 15px;
-  margin-top: 5Wpx;
-}
-
-.info-section:first-child {
-  margin-top: 0;
-}
-
-.info-section:last-child {
-  border-bottom: none;
-}
-
-.info-section h4 {
-  color: var(--primary-color);
-  margin-bottom: 12px;
-  font-size: 1rem;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
 }
 
 .info-row {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0;
-  padding: 8px 12px;
-}
-
-.info-row-even {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.info-row-odd {
-  background-color: rgba(255, 255, 255, 0.8);
+  gap: var(--s-3);
+  padding: var(--s-1) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs);
 }
 
 .info-row:last-child {
-  margin-bottom: 0;
+  border-bottom: none;
 }
 
 .info-label {
-  color: var(--text-secondary);
-  font-weight: 500;
-  font-size: 0.9rem;
+  flex-shrink: 0;
+  color: var(--ink-secondary);
 }
 
 .info-value {
-  color: var(--text-primary);
-  font-weight: 400;
-  font-size: 0.9rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
   text-align: right;
+  overflow-wrap: anywhere;
 }
-
-@media (max-width: 768px) {
-  .patient-info-panel {
-    padding: 15px;
-  }
-
-  .info-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-
-  .info-value {
-    text-align: left;
-  }
-}
-

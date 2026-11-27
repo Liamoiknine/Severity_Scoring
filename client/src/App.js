@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom';
-import Home from './pages/Home';
 import Calculator from './pages/Calculator';
 import Visualization from './pages/Visualization';
 

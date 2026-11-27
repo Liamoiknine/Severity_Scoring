@@ -1,6 +1,5 @@
 import React from 'react';
 import '../styles/PatientInfoPanel.css';
-import colors from '../config/colors';
 
 export default function PatientInfoPanel({ patientData }) {
     if (!patientData) {

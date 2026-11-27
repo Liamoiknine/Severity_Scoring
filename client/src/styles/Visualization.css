@@ -1,346 +1,157 @@
-/* Unified box-sizing to avoid overflow issues */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/*
+ * Dashboard layout.
+ *
+ * What this replaces:
+ *
+ *   - The app-wide `*` reset and `body` rule, which lived at the top of this
+ *     file. That meant the Visualization page owned the global reset for the
+ *     whole app, including the Calculator page, which never imports it. Both
+ *     now live in base.css.
+ *   - `height: 68vh` and `max-height: 68vh` on the chart container, with a
+ *     four-deep `overflow: hidden` chain beneath it. Nothing inside could grow
+ *     or scroll, and the fraction was arbitrary — it desynchronised whenever the
+ *     navbar or filter bar changed height.
+ *   - Two grids on one page: `1fr 350px` for the chart row and `1fr 1fr` for the
+ *     row under it, so the columns visibly stepped. Measured at 1440px the top
+ *     row ran 990/350 and the bottom 674/674.
+ *   - A full-bleed hack (`width: calc(100% + 40px)` with `margin: 0 -25px`)
+ *     against a 20px page padding — off by 5px, which is where the page's third
+ *     distinct left edge came from.
+ *   - Negative margins used to undo other components' spacing.
+ *   - Dead rules: `.hero`, `.scroll-indicator`, `.statistics-panel`,
+ *     `.stat-item`, `.info-cards`, `.reset-button`, `.tracking-toggle`, `.Sex`.
+ *
+ * Now: one grid, three areas, natural height.
+ */
+
+/* ==========================================================================
+   Sticky filter toolbar — one filter row, above everything it scopes.
+   ========================================================================== */
+
+.toolbar {
+  position: sticky;
+  top: var(--navbar-h);
+  z-index: var(--z-sticky);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color: var(--text-primary);
-  background: linear-gradient(to bottom, var(--bg-gradient-start), var(--bg-gradient-end));
-  width: 100%;
-  overflow-x: hidden;
-}
-
-.app {
-  max-width: 100%;
+.toolbar__inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  max-width: var(--content-max);
+  min-height: var(--toolbar-h);
   margin: 0 auto;
-  padding: 20px;
-  margin-top: 0; /* Filter bar container handles spacing */
+  padding: var(--s-3) var(--page-pad);
 }
 
-.hero {
-  text-align: center;
-  padding: 60px 20px;
-  margin-top: 10rem;
-  margin-bottom: 14rem;
+.toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  padding-bottom: 1px;
 }
 
-.hero h1 {
-  color: var(--primary-color);
-  font-size: 2.5rem;
-  margin-bottom: 20px;
-}
+/* ==========================================================================
+   The grid
 
-.hero .subtitle {
-  font-size: 1.2rem;
-  line-height: 1.6;
-  max-width: 800px;
+   Columns: content | rail. The rail spans both content rows, so the chart, the
+   stats strip and the side panels share one set of gutters.
+   ========================================================================== */
+
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  grid-template-areas:
+    "chart rail"
+    "stats rail";
+  align-content: start;
+  gap: var(--s-4);
+  max-width: var(--content-max);
   margin: 0 auto;
-  color: var(--text-secondary);
+  padding: var(--s-4) var(--page-pad) var(--s-7);
 }
 
-.scroll-indicator {
-  font-size: 2rem;
-  color: var(--primary-color);
-  margin-top: 40px;
-  animation: bounce 2s infinite;
+.dashboard--no-rail {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "chart"
+    "stats";
 }
 
-@keyframes bounce {
-
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
-    transform: translateY(0);
-  }
-
-  40% {
-    transform: translateY(-20px);
-  }
-
-  60% {
-    transform: translateY(-10px);
-  }
+.dashboard__chart {
+  grid-area: chart;
+  display: flex;
+  min-width: 0;
+  /* A floor and a ceiling rather than a fixed cage, so the chart uses the
+     viewport it has without ever clipping its own axis band. */
+  min-height: 440px;
+  height: clamp(
+    440px,
+    calc(100vh - var(--navbar-h) - var(--toolbar-h) - 210px),
+    720px
+  );
+  padding: var(--s-4) var(--s-5) var(--s-3);
 }
 
-.visualization-section {
-  border-radius: 12px;
-  padding: 20px;
-  padding-top: 0;
+.dashboard__stats {
+  grid-area: stats;
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+
+.dashboard__rail {
+  grid-area: rail;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  margin-top: -1rem; /* Reduce space below filter bar */
-}
-
-.visualization-section h2 {
-  text-align: center;
-  color: var(--primary-color);
-  margin-bottom: 20px;
-}
-
-.visualization-section .subtitle {
-  text-align: center;
-  color: var(--text-secondary);
-  margin-bottom: 40px;
-}
-
-.visualization-container {
-  width: 100%;
-  max-width: 100%;
-  position: relative;
-  height: 68vh;
-  max-height: 68vh;
-}
-
-.visualization-main {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-  align-items: stretch;
-  height: 100%;
-  max-height: 100%;
-  margin-bottom: 0;
-  overflow: hidden;
-}
-
-.visualization-main>* {
+  gap: var(--s-4);
   min-width: 0;
 }
 
-.visualization-main.with-tracking {
-  grid-template-columns: 1fr 350px;
-  gap: 20px;
-}
-
-.visualization-area {
-  background: var(--bg-secondary);
-  border-radius: 8px;
-  padding: 5px;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-  height: 100%;
-  max-height: 100%;
-  min-width: 300px;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.visualization-area>div {
+/* Loading / empty / error states inside the chart card. */
+.dashboard__chart > p {
   width: 100%;
-  height: 100%;
-  max-height: 100%;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.visualization-area .placeholder {
-  color: var(--text-secondary);
+  margin: auto;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
   text-align: center;
-  font-size: 1.5rem;
 }
 
-.stats-row {
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
-  width: calc(100% + 40px);
-  margin-left: -25px;
-  margin-right: -25px;
-  margin-top: -5px;
-  align-items: stretch;
-  padding-left: 20px;
-  padding-right: 20px;
-  box-sizing: border-box;
-}
-
-.stats-row.with-patient-info {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.stats-row.full-width {
-  display: block;
-}
-
-.stats-cards-wrapper {
-  border-radius: 8px;
-  overflow: hidden;
-  padding: 5px;
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.stats-cards-wrapper.half-width {
-  width: 100%;
-}
-
-.stats-cards-wrapper.full-width {
-  width: 100%;
-}
-
-.patient-info-panel-container {
-  width: 100%;
-  padding: 5px;
-  box-sizing: border-box;
-}
-
-.statistics-panel h3 {
-  color: var(--primary-color);
-  margin-bottom: 20px;
-}
-
-.stat-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--border-primary);
-}
-
-.stat-item:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-.stat-item .value {
-  color: var(--primary-color);
-  font-weight: 500;
-  font-size: 1.1rem;
-}
-
-@media (max-width: 768px) {
-  .visualization-main {
-    grid-template-columns: 1fr;
-    height: auto;
-    min-height: 400px;
+@media (max-width: 1024px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "stats"
+      "rail";
   }
 
-  .visualization-main.with-tracking {
-    grid-template-columns: 1fr;
+  .dashboard__chart {
+    height: 480px;
   }
 
-  .hero h1 {
-    font-size: 2rem;
-  }
-
-  .hero .subtitle {
-    font-size: 1rem;
-  }
-
-  .visualization-section {
-    padding: 15px;
-    gap: 15px;
-  }
-
-  .info-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .stats-row {
+  .toolbar__inner {
     flex-direction: column;
-    gap: 15px;
+    align-items: stretch;
   }
 
-  .stats-row.with-patient-info {
-    grid-template-columns: 1fr;
+  .toolbar__actions {
+    justify-content: flex-end;
+    padding-bottom: 0;
   }
 }
 
-/* simple toggle button styling */
-
-.reset-button {
-  padding: 8px 12px;
-  background-color: var(--primary-color);
-  color: var(--text-white);
-  border: none;
-  border-radius: 4px;
-  max-width: 150px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.tracking-toggle{
-  position: absolute;
-  top: -2.25rem;
-  right: 0;
-  padding: 0.5rem 1rem;
-  border-radius: 1rem 1rem 0 0;
-  border: none;
-  cursor: pointer;
-
-  border: 2px solid var(--primary-color);
-  border-bottom: 2px solid transparent;
-  background-color: var(--primary-color);
-  color: var(--text-white);
-}
-
-.tracking-toggle:hover{
-  background-color: var(--primary-dark);
-}
-
-
-.reset-button:active {
-  background-color: var(--primary-darker);
-}
-
-
-
-@media (max-width: 1100px) {
-  .visualization-container {
-    height: 68vh;
-    max-height: 68vh;
-  }
-  
-  .visualization-main,
-  .visualization-main.with-tracking {
-    display: flex;
-    flex-direction: column;
-    gap: 20px; /* Adds space between stacked rows */
-    height: 100%;
-    max-height: 100%;
+@media (max-width: 640px) {
+  .dashboard {
+    gap: var(--s-3);
+    padding-bottom: var(--s-6);
   }
 
-  .visualization-area {
-    width: 100%;
-    height: auto;
-    flex-shrink: 0;
-    min-width: 100%; /* ensure full-width stacking */
-    min-width: 300px;
-  }
-
-  .stats-row {
-    flex-direction: column;
-    gap: 15px;
-  }
-
-  .stats-row.with-patient-info {
-    grid-template-columns: 1fr;
-  }
-
-  .Sex {
-    margin-bottom: 0;
-  }
-
-  .visualization-area {
-    min-height: 300px;
-    min-width: 300px;
-  }
-
-  .tracking-toggle {
-    position: static;
-    margin-top: 1rem;
-    align-self: flex-end;
+  .dashboard__chart {
+    height: 420px;
+    padding: var(--s-3);
   }
 }

@@ -1,0 +1,167 @@
+/*
+ * Design tokens — the single source of truth for the whole app.
+ *
+ * Imported first in src/index.js, before any component stylesheet, so every
+ * later rule can reference these. Component CSS should contain no raw hex, no
+ * raw px for spacing, and no ad hoc font sizes; reach for a token instead.
+ *
+ * Names are semantic (--surface, --ink-muted, --data-1) rather than literal
+ * (--blue-500), so a second color scheme is a new block of values rather than
+ * an edit to every component. Dark mode is deliberately not shipped yet; when
+ * it is, it slots in as:
+ *
+ *   @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { … } }
+ *   :root[data-theme="dark"] { … }
+ *
+ * and no component rule needs to change.
+ *
+ * Chart colors are read from here by config/chartTheme.js, so JS and CSS
+ * cannot drift apart the way config/colors.js and colors.css used to.
+ */
+
+:root {
+  /* --- Surfaces ---------------------------------------------------------
+     `plane` is the page behind everything; `surface` is a card sitting on it.
+     Flat, not a gradient — a gradient reads as consumer web and fights the
+     charts for attention. */
+  --plane: #f7f7f5;
+  --surface: #ffffff;
+  --surface-sunken: #f4f4f2;
+  --surface-hover: #eef0f4;
+
+  --hairline: rgba(17, 17, 17, 0.1);
+  --border: #e3e3df;
+  --border-strong: #c9c9c4;
+
+  /* --- Ink -------------------------------------------------------------- */
+  --ink: #111111;
+  --ink-secondary: #52514e;
+  --ink-muted: #898781;
+  --ink-on-accent: #ffffff;
+
+  /* --- Accent ----------------------------------------------------------
+     UI chrome only: buttons, links, active states, focus. Never used as a
+     data mark — a chart series and an interactive control must not share a
+     color, or the reader cannot tell which colors carry meaning. */
+  --accent: #1a3d82;
+  --accent-hover: #153366;
+  --accent-active: #0f2a5c;
+  --accent-wash: #eef2f9;
+  --focus-ring: 0 0 0 3px rgba(26, 61, 130, 0.22);
+
+  /* --- Data ------------------------------------------------------------
+     Validated with the palette checker (all-pairs, light, on --surface):
+     --data-1 vs --emphasis scores CVD dE 30.0 and normal-vision dE 35.5,
+     both well clear of the 8 / 15 floors, and both above 3:1 on white.
+
+       --data-1        every data mark: points, boxes, violin bodies
+       --data-1-dark   derived annotation drawn over the data (regression line)
+       --emphasis      tracked patients and the current selection
+
+     A patient tracked from the UI may override --emphasis with their own
+     color; that is user data, not theme. */
+  --data-1: #2a78d6;
+  --data-1-dark: #104281;
+  --data-1-wash: #e8f1fc;
+  --emphasis: #eb6834;
+
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+
+  /* --- Status ----------------------------------------------------------
+     Reserved for state, never for a series. Always paired with a label or
+     icon so color is not the only channel. */
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --critical-wash: #fdf0f0;
+  --good-wash: #eef8ee;
+  --warning-wash: #fdf6e7;
+
+  /* --- Type ------------------------------------------------------------
+     One family everywhere, including chart text and the score figure. */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-tight: 1.25;
+  --leading: 1.5;
+
+  /* --- Space -----------------------------------------------------------
+     A 4px scale. Every margin, padding and gap comes from here. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* --- Radius ---------------------------------------------------------- */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+  --r-pill: 999px;
+
+  /* --- Elevation -------------------------------------------------------
+     Two levels only. A resting card barely lifts; a modal clearly floats. */
+  --shadow-card: 0 1px 2px rgba(17, 17, 17, 0.04),
+    0 1px 3px rgba(17, 17, 17, 0.06);
+  --shadow-raised: 0 2px 4px rgba(17, 17, 17, 0.06),
+    0 4px 12px rgba(17, 17, 17, 0.08);
+  --shadow-modal: 0 12px 32px rgba(17, 17, 17, 0.16);
+
+  /* --- Motion ---------------------------------------------------------- */
+  --dur: 160ms;
+  --dur-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* --- Stacking --------------------------------------------------------
+     Replaces the 15 hand-tuned z-indexes (1, 5, 10, 1000, 1001, 10000,
+     10001) that were being nudged past each other by trial and error. */
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 300;
+  --z-tooltip: 400;
+
+  /* --- Layout ----------------------------------------------------------
+     --navbar-h and --toolbar-h replace two unrelated hand-measured offsets
+     (8.5rem on the calculator, 2.2rem on the filter bar) for the same fixed
+     navbar. Anything needing clearance derives it from these. */
+  --navbar-h: 56px;
+  --toolbar-h: 56px;
+  --rail-w: 320px;
+  --content-max: 1440px;
+  --page-pad: var(--s-5);
+  --control-h: 36px;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --rail-w: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --page-pad: var(--s-3);
+    --navbar-h: 52px;
+  }
+}

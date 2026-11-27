@@ -22,7 +22,6 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
 
     const visualizationContent = (
         <>
-            <h2>Help</h2>
             <p>
                 The <strong>control panel</strong> is where you input what data you would like to visualize. Select the manifestation(s) to analyze, and filter by sex or severity score.
             </p>
@@ -30,45 +29,56 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
                 This tool serves as a visual aid for understanding Wolfram Syndrome based on data from our local registry, curated by the Urano Lab at Washington University in St. Louis. Each data point represents the age at which a patient from our registry (de-identified) first exhibited a specific symptom. The built-in filter for 'severity scores' is grounded in a classification system developed in our research, and orders patients by predicted disease progression (6 being the most severe).
             </p>
             <p>
-                Use the <strong>tracking list</strong> to monitor specific patients within the dataset. Enter either one or two mutations into the input fields, and a new "patient" will be added to your tracking list, where you can view their full info and visualize their data with respect to the full distribution.
+                Use the <strong>tracking list</strong> to monitor specific patients within the dataset. Click <strong>Add Patient</strong> to browse the allele combinations present in the registry — "Wolfram Patients" carry two alleles, "Dominant Variant" carry one — and add any of them to your list. Tracked patients are drawn on every plot alongside the full distribution, and you can rename them or change their color from the list.
             </p>
         </>
     );
 
     const calculatorContent = (
         <>
-            <h2>Help</h2>
             <p>
-                The <strong>Severity Score Calculator</strong> predicts disease progression for Wolfram Syndrome based on genetic mutations. Enter one or two mutations in standard notation to receive a severity score from 1-6, where 6 indicates the most severe predicted progression.
+                The <strong>Severity Score Calculator</strong> predicts disease progression for Wolfram Syndrome based on genetic mutations. Enter the mutation on each allele to receive a severity score from 1-6, where 6 indicates the most severe predicted progression.
             </p>
             <p>
-                <strong>How to use:</strong> Enter mutations in either protein (p.) or coding sequence (c.) notation in the input fields. The calculator will analyze the mutation(s) and return a severity score based on our research classification system. You can enter a single mutation or two mutations for compound heterozygous cases.
+                <strong>How to use:</strong> Enter one mutation in each field, in either protein (p.) or coding sequence (c.) notation. <strong>Both alleles are required</strong> — the classification compares the two alleles, so a score cannot be produced from a single mutation. To examine a dominant single-allele variant, use the tracking list on the Data Visualization page instead.
             </p>
             <p>
-                <strong>Mutation Notation:</strong> Mutations must be entered in standard form without spaces, spelling errors, or unrecognized characters. See the "Expected Mutation Form" section below for examples of acceptable entries. For questions about mutation notation, email l.j.oiknine@wustl.edu.
+                <strong>How the score is derived:</strong> Each allele is classified as in-frame (missense, in-frame insertion/deletion) or out-of-frame (frameshift, nonsense), and in-frame variants are then checked against the transmembrane domains of the WFS1 protein. Out-of-frame variants indicate greater severity, and among in-frame variants those lying inside a transmembrane domain indicate greater severity. The calculator shows its reasoning for each allele alongside the score.
+            </p>
+            <p>
+                <strong>Mutation Notation:</strong> Coding entries are resolved against the WFS1 reference sequence, so c. and p. notation give the same answer for the same variant. Splice-region variants (intronic positions such as c.631+2T&gt;G) fall outside the classification and cannot be scored. See the "Expected Mutation Form" section for examples, or email l.j.oiknine@wustl.edu with questions.
             </p>
         </>
     );
 
     return (
-        <div className="help-modal-overlay" onClick={onToggle}>
-            <div className="help-modal-content" onClick={(e) => e.stopPropagation()}>
-                <button className="help-modal-close" onClick={onToggle}>×</button>
-                <div className="help-modal-tabs">
+        <div className="overlay" onClick={onToggle}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal__header">
+                    <h2 className="modal__title">Help</h2>
+                    <button type="button" className="modal__close" onClick={onToggle} aria-label="Close help">×</button>
+                </div>
+                <div className="tabs help-modal-tabs">
                     <button
-                        className={`help-modal-tab ${activeTab === 'visualization' ? 'active' : ''}`}
+                        type="button"
+                        className="tab"
+                        role="tab"
+                        aria-selected={activeTab === 'visualization'}
                         onClick={() => setActiveTab('visualization')}
                     >
                         Data Visualization
                     </button>
                     <button
-                        className={`help-modal-tab ${activeTab === 'calculator' ? 'active' : ''}`}
+                        type="button"
+                        className="tab"
+                        role="tab"
+                        aria-selected={activeTab === 'calculator'}
                         onClick={() => setActiveTab('calculator')}
                     >
                         Severity Score Calculator
                     </button>
                 </div>
-                <div className="help-modal-body">
+                <div className="modal__body">
                     <div className="help-modal-body-content" key={activeTab}>
                         {activeTab === 'visualization' ? visualizationContent : calculatorContent}
                     </div>
@@ -79,7 +89,7 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
                         </p>
                         {!showReportForm ? (
                             <button 
-                                className="help-modal-report-button"
+                                className="btn btn--primary btn--sm"
                                 onClick={() => setShowReportForm(true)}
                             >
                                 Report Issue
@@ -87,7 +97,7 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
                         ) : (
                             <div className="help-modal-report-form">
                                 <textarea
-                                    className="help-modal-report-textarea"
+                                    className="textarea"
                                     placeholder="Describe your issue or question here..."
                                     value={reportMessage}
                                     onChange={(e) => setReportMessage(e.target.value)}
@@ -95,14 +105,14 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
                                 />
                                 <div className="help-modal-report-actions">
                                     <button 
-                                        className="help-modal-report-button"
+                                        className="btn btn--primary btn--sm"
                                         onClick={handleReportIssue}
                                         disabled={!reportMessage.trim()}
                                     >
                                         Send Report
                                     </button>
                                     <button 
-                                        className="help-modal-cancel-button"
+                                        className="btn btn--ghost btn--sm"
                                         onClick={() => {
                                             setShowReportForm(false);
                                             setReportMessage('');

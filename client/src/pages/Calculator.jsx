@@ -1,5 +1,5 @@
-// src/Calculator.jsx
-import React, { useState, useEffect, useRef } from "react";
+// src/pages/Calculator.jsx
+import React, { useState } from "react";
 import MutationForm from "../components/MutationForm";
 import ScoreCard from "../components/ScoreCard";
 import "../styles/Calculator.css";
@@ -8,125 +8,141 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Info2 from "../components/Info2";
 
+const NOTATION_EXAMPLES = [
+  { protein: "p.Pro346Leu", coding: "c.1037C>T" },
+  { protein: "p.Ile421Hisfs*122", coding: "c.1260dup" },
+  { protein: "p.Val415del", coding: "c.1243_1245delGTG" },
+  { protein: "p.Phe354del", coding: "c.1060_1062delTTC" },
+];
+
 const Calculator = () => {
-  const [score, setScore] = useState(null);
+  const [result, setResult] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [error, setError] = useState();
-  const [showInfo, setShowInfo] = useState(false);
+  const [error, setError] = useState(null);
+  const [showNotation, setShowNotation] = useState(false);
   const [isInfoClosed, setIsInfoClosed] = useState(true);
-  const infoRef = useRef(null);
 
   const calculateMutationScore = async (m1, m2) => {
     setError(null);
-    setScore(null);
+    setResult(null);
     setIsCalculating(true);
 
-    const MIN_DURATION = 1000; // 2 seconds
-    const startTime = Date.now();
+    // Keep the spinner up briefly so it reads as work rather than a flicker.
+    const MIN_DURATION = 400;
+    const startedAt = Date.now();
 
     try {
       const response = await getScore(m1, m2);
       if (response.error) {
         setError(response.error);
-        setIsCalculating(false);
       } else {
-        setScore(response.score);
-        console.log(`Score ${response.score} for, { m1, m2 }`);
+        setResult(response);
       }
     } catch (err) {
       console.error("Failed to get score:", err);
-      setError("Request failed. Try again or contact support @l.j.oiknine@wustl.edu");
-      setIsCalculating(false);
+      setError(
+        "Request failed. Try again, or contact l.j.oiknine@wustl.edu."
+      );
     } finally {
-      const elapsed = Date.now() - startTime;
-      const remainingTime = Math.max(0, MIN_DURATION - elapsed);
-      setTimeout(() => setIsCalculating(false), remainingTime);
+      const remaining = Math.max(0, MIN_DURATION - (Date.now() - startedAt));
+      setTimeout(() => setIsCalculating(false), remaining);
     }
   };
 
-  useEffect(() => {
-    if (showInfo && infoRef.current) {
-      // Small delay to ensure DOM has updated
-      setTimeout(() => {
-        infoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    }
-  }, [showInfo]);
-
   return (
     <>
-      <Navbar 
-        title="Severity Score Calculator" 
+      <Navbar
+        title="Severity Score Calculator"
         current="calc"
         showHelpButton={true}
         onHelpClick={() => setIsInfoClosed(!isInfoClosed)}
-      ></Navbar>
-      <div className="page-container">
-        <Info2 isClosed={isInfoClosed} onToggle={() => setIsInfoClosed(true)} variant="calculator" />
-        <main className="main">
-          <section className="card">
-            {error && <div id="error">{error}</div>}
+      />
+      <Info2
+        isClosed={isInfoClosed}
+        onToggle={() => setIsInfoClosed(true)}
+        variant="calculator"
+      />
+
+      <main className="calculator">
+        <header className="calculator__intro">
+          <h1 className="calculator__title">Severity score calculator</h1>
+          <p className="hint">
+            Enter the mutation carried on each allele to get a predicted severity
+            score from 1 to 6, with the reasoning behind it. Both alleles are
+            required — the classification compares the two.
+          </p>
+        </header>
+
+        {/* Top-aligned, so neither card is stretched to match the other. The
+            form card previously left a large void beneath its button because
+            both cards were forced to the taller card's height. */}
+        <div className="calculator__grid">
+          <section className="surface calculator__panel">
+            {error && (
+              <div className="alert alert--error" role="alert">
+                {error}
+              </div>
+            )}
+
             <MutationForm
               onSubmit={calculateMutationScore}
               isCalculating={isCalculating}
             />
-          </section>
 
-          <section className="card">
-            <ScoreCard score={score} isCalculating={isCalculating} />
-          </section>
-        </main>
+            <hr className="divider" />
 
-        <div className="info" ref={infoRef}>
-          {showInfo ? (
-            <div className="info-expanded">
-  <button onClick={() => setShowInfo(false)}>Hide Expected Mutation Form</button>
-  <div className="info-content">
-    <div className="left-side">
-      <h4>Expected Notation Form:</h4>
-      <p>
-        Mutation entries are expected in standard form of either protein or coding sequence notation. Deviations from these standards could result in failures or miscalculations-- this includes spaces within the entry, spelling errors, and extraneous or unrecognized characters. See the examples of acceptable entries for reference, or consult other online resources for determining notation for a given mutation. Email l.j.oiknine@wustl.edu with any specific concerns.
-      </p>
-    </div>
-    <div className="right-side">
-      <h4>Examples:</h4>
-      <table>
-        <thead>
-          <tr>
-            <th>Protein (p.)</th>
-            <th>Coding (c.)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>p.Pro346Leu*</td>
-            <td>c.1037C&gt;T</td>
-          </tr>
-          <tr>
-            <td>p.Ile421Hisfs*122</td>
-            <td>c.1260dup</td>
-          </tr>
-          <tr>
-            <td>p.Val415del</td>
-            <td>c.1243_1245delGTG</td>
-          </tr>
-          <tr>
-            <td>p.Phe354del</td>
-            <td>c.1060_1062delTTC</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+            {/* Moved in-card from a detached button below the fold, which is
+                also what fills the space the form does not need. */}
+            <div className="notation">
+              <button
+                type="button"
+                className="notation__toggle"
+                aria-expanded={showNotation}
+                onClick={() => setShowNotation(open => !open)}
+              >
+                <span aria-hidden="true">{showNotation ? "▾" : "▸"}</span>
+                Expected notation
+              </button>
 
-          ) : (
-            <div className="info-collapsed">
-              <button onClick={() => setShowInfo(true)}>See Expected Mutation Form</button>
+              {showNotation && (
+                <div className="notation__body">
+                  <p className="hint">
+                    Protein (p.) or coding (c.) notation, in standard form.
+                    Coding entries are resolved against the WFS1 reference
+                    sequence, so both give the same answer for the same variant.
+                  </p>
+                  <table className="data-table notation__table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Protein</th>
+                        <th scope="col">Coding</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {NOTATION_EXAMPLES.map(({ protein, coding }) => (
+                        <tr key={protein}>
+                          <td>{protein}</td>
+                          <td>{coding}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="hint">
+                    Splice-region variants (intronic positions such as
+                    c.631+2T&gt;G) fall outside the classification and cannot be
+                    scored.
+                  </p>
+                </div>
+              )}
             </div>
-          )}
+          </section>
+
+          <section className="surface calculator__panel">
+            <ScoreCard result={result} isCalculating={isCalculating} />
+          </section>
         </div>
-      </div>
+      </main>
+
       <Footer />
     </>
   );

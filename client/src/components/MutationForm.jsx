@@ -1,7 +1,5 @@
 // src/components/MutationForm.jsx
 import React, { useState } from "react";
-import PropTypes from "prop-types";
-import "../styles/MutationForm.css";
 
 const MutationForm = ({ onSubmit, isCalculating }) => {
   const [mutation1, setMutation1] = useState("");
@@ -17,15 +15,15 @@ const MutationForm = ({ onSubmit, isCalculating }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mutation-form">
-      <div className="inputs">
-        <label htmlFor="mutation1" className="label">
+    <form onSubmit={handleSubmit} className="stack">
+      <div className="field">
+        <label htmlFor="mutation1" className="field__label">
           Mutation 1
         </label>
         <input
           id="mutation1"
           type="text"
-          className="input"
+          className="input input--mono"
           placeholder="e.g., c.2663C>A or p.S888X"
           value={mutation1}
           onChange={(e) => setMutation1(e.target.value)}
@@ -34,14 +32,14 @@ const MutationForm = ({ onSubmit, isCalculating }) => {
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="mutation2" className="label">
+      <div className="field">
+        <label htmlFor="mutation2" className="field__label">
           Mutation 2
         </label>
         <input
           id="mutation2"
           type="text"
-          className="input"
+          className="input input--mono"
           placeholder="e.g., c.1060_1062delTTC or p.Phe354del"          
           value={mutation2}
           onChange={(e) => setMutation2(e.target.value)}
@@ -52,7 +50,7 @@ const MutationForm = ({ onSubmit, isCalculating }) => {
 
       <button
         type="submit"
-        className="btn"
+        className="btn btn--primary btn--block"
         disabled={isCalculating || !mutation1.trim() || !mutation2.trim()}
       >
         {isCalculating ? "Calculating…" : "Calculate Score"}

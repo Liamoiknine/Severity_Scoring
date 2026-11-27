@@ -1,352 +1,210 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import '../styles/FilterBar.css';
 
-const fieldConfig = {
-  Manifestations: {
-    Age_of_Onset_of: ["Diabetes Mellitus", "Optic Atrophy", "Diabetes Insipidus", "Hearing Loss"]
-  },
-  Selectors: {
-    Sex: ["Male", "Female"],
-    Severity_Score: [1, 2, 3, 4, 5, 6]
-  }
-};
+const MANIFESTATIONS = [
+  'Diabetes Mellitus',
+  'Optic Atrophy',
+  'Diabetes Insipidus',
+  'Hearing Loss',
+];
+const SEXES = ['Male', 'Female'];
+const SEVERITIES = [1, 2, 3, 4, 5, 6];
 
-export default function FilterBar({ inputs, onInputChange, selectedPlot, onPlotChange, setInputs }) {
-  const [openDropdown, setOpenDropdown] = useState(null);
-  const filterBarRef = useRef(null);
+const PLOT_TYPES = [
+  { value: 'scatter', label: 'Scatter' },
+  { value: 'box', label: 'Box' },
+  { value: 'violin', label: 'Violin' },
+];
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (filterBarRef.current && !filterBarRef.current.contains(event.target)) {
-        setOpenDropdown(null);
-      }
-    };
-
-    if (openDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [openDropdown]);
-
-  const handleDropdownToggle = (group, field) => {
-    let key;
-    if (group === 'plot' && field === 'type') {
-      key = 'plot-type';
-    } else if (group === 'manifestation') {
-      key = `manifestation-${field}`;
-    } else {
-      key = `${group}-${field}`;
-    }
-    setOpenDropdown(openDropdown === key ? null : key);
-  };
-
-  const handleOptionClick = (group, field, value) => {
-    onInputChange(group, field, value);
-    // For non-manifestation fields, close dropdown after selection
-    if (field !== 'Age_of_Onset_of') {
-      setOpenDropdown(null);
-    }
-  };
-
-  const getDisplayValue = (group, field) => {
-    const value = inputs[group]?.[field];
-    
-    if (field === 'Age_of_Onset_of') {
-      if (selectedPlot === 'scatter') {
-        const selected = Array.isArray(value) ? value : (value ? [value] : []);
-        if (selected.length === 0) return 'Select Manifestations';
-        if (selected.length === 1) return `${selected[0]} + 1 more`;
-        if (selected.length === 2) return `${selected[0]} vs ${selected[1]}`;
-        return `${selected.length} selected`;
-      } else {
-        return value || 'All Manifestations';
-      }
-    } else if (field === 'Sex') {
-      return value || 'All Sexes';
-    } else if (field === 'Severity_Score') {
-      return value ? `Severity ${value}` : 'All Severities';
-    }
-    return 'Select';
-  };
-
-  const plotTypes = [
-    { value: 'scatter', label: 'Scatter Plot' },
-    { value: 'box', label: 'Box Plot' },
-    { value: 'violin', label: 'Violin Plot' }
-  ];
-
-  const handlePlotChange = (plotType) => {
-    if (onPlotChange) {
-      onPlotChange(plotType);
-    }
-    setOpenDropdown(null);
-  };
-
-  const handleManifestationClick = (manifestationIndex, value) => {
-    // Get current selections - maintain as array with up to 2 elements
-    const currentSelections = Array.isArray(inputs.Manifestations?.Age_of_Onset_of) 
-      ? [...inputs.Manifestations.Age_of_Onset_of] 
-      : [];
-    
-    // Build new array maintaining index positions
-    const newSelections = [null, null];
-    
-    // Preserve existing selections at their indices
-    if (currentSelections[0]) newSelections[0] = currentSelections[0];
-    if (currentSelections[1]) newSelections[1] = currentSelections[1];
-    
-    const otherIndex = manifestationIndex === 0 ? 1 : 0;
-    const currentValue = newSelections[manifestationIndex];
-    const otherValue = newSelections[otherIndex];
-    
-    // Handle selection logic
-    if (currentValue === value) {
-      // Deselecting: clear this position
-      newSelections[manifestationIndex] = null;
-    } else if (otherValue === value) {
-      // Swapping: move value from other position to this position
-      newSelections[manifestationIndex] = value;
-      newSelections[otherIndex] = currentValue;
-    } else {
-      // Setting new value
-      newSelections[manifestationIndex] = value;
-    }
-    
-    // Filter out nulls to get the final array
-    const finalSelections = newSelections.filter(v => v !== null);
-    
-    // Update state directly if setInputs is available, otherwise use onInputChange
-    if (setInputs) {
-      setInputs(prev => ({
-        ...prev,
-        Manifestations: {
-          ...prev.Manifestations,
-          Age_of_Onset_of: finalSelections
-        }
-      }));
-    } else {
-      // Fallback: use onInputChange but we need to work around its toggle logic
-      // Remove all current selections first, then add back the new ones
-      currentSelections.forEach(sel => {
-        if (sel && !finalSelections.includes(sel)) {
-          onInputChange('Manifestations', 'Age_of_Onset_of', sel);
-        }
-      });
-      finalSelections.forEach(sel => {
-        if (!currentSelections.includes(sel)) {
-          onInputChange('Manifestations', 'Age_of_Onset_of', sel);
-        }
-      });
-    }
-    
-    setOpenDropdown(null);
-  };
+/**
+ * A labeled dropdown.
+ *
+ * The five controls here used to be unlabelled buttons showing only their
+ * current value, so on the scatter plot two adjacent dropdowns both read as a
+ * manifestation name with nothing to say which was the x axis and which was
+ * the y.
+ */
+function Dropdown({ id, label, value, placeholder, options, onSelect, openId, setOpenId }) {
+  const isOpen = openId === id;
 
   return (
-    <div className="filter-bar" ref={filterBarRef}>
-      <div className="filter-bar-container">
-        {/* Visualization Type Dropdown */}
-        <div className="filter-dropdown">
-          <button
-            className={`filter-dropdown-button ${openDropdown === 'plot-type' ? 'open' : ''} has-selection`}
-            onClick={() => handleDropdownToggle('plot', 'type')}
+    <div className="field filter-bar__field">
+      <span className="field__label" id={`${id}-label`}>
+        {label}
+      </span>
+      <div className="filter-bar__dropdown">
+        <button
+          type="button"
+          className="select-trigger"
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
+          aria-labelledby={`${id}-label`}
+          onClick={() => setOpenId(isOpen ? null : id)}
+        >
+          <span
+            className={`select-trigger__value${
+              value == null ? ' select-trigger__value--placeholder' : ''
+            }`}
           >
-            <span className="filter-value">
-              {plotTypes.find(p => p.value === selectedPlot)?.label || 'Visualization'}
-            </span>
-            <span className="filter-arrow"></span>
-          </button>
-          
-          {openDropdown === 'plot-type' && (
-            <div className="filter-dropdown-menu">
-              {plotTypes.map(plot => {
-                const isSelected = selectedPlot === plot.value;
-                return (
-                  <button
-                    key={plot.value}
-                    className={`filter-option ${isSelected ? 'selected' : ''}`}
-                    onClick={() => handlePlotChange(plot.value)}
-                  >
-                    {plot.label}
-                    {isSelected && <span className="checkmark">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+            {value == null ? placeholder : value}
+          </span>
+          <span className="select-trigger__caret" aria-hidden="true" />
+        </button>
 
-        {/* Manifestations - Two separate dropdowns for scatter, single for others */}
-        {selectedPlot === 'scatter' ? (
-          <>
-            {/* First Manifestation Dropdown */}
-            <div className="filter-dropdown">
+        {isOpen && (
+          <div className="menu" role="listbox" aria-labelledby={`${id}-label`}>
+            {options.map(option => (
               <button
-                className={`filter-dropdown-button ${openDropdown === 'manifestation-0' ? 'open' : ''} ${inputs.Manifestations?.Age_of_Onset_of?.[0] ? 'has-selection' : ''}`}
-                onClick={() => handleDropdownToggle('manifestation', '0')}
+                type="button"
+                key={String(option.value)}
+                className="menu__item"
+                role="option"
+                aria-selected={option.value === value}
+                disabled={option.disabled}
+                onClick={() => {
+                  onSelect(option.value);
+                  setOpenId(null);
+                }}
               >
-                <span className="filter-value">
-                  {inputs.Manifestations?.Age_of_Onset_of?.[0] || 'Manifestation 1'}
-                </span>
-                <span className="filter-arrow"></span>
-              </button>
-              
-              {openDropdown === 'manifestation-0' && (
-                <div className="filter-dropdown-menu">
-                  {fieldConfig.Manifestations.Age_of_Onset_of.map(opt => {
-                    const isSelected = inputs.Manifestations?.Age_of_Onset_of?.[0] === opt;
-                    const isSelectedInOther = inputs.Manifestations?.Age_of_Onset_of?.[1] === opt;
-                    return (
-                      <button
-                        key={opt}
-                        className={`filter-option ${isSelected ? 'selected' : ''} ${isSelectedInOther ? 'disabled' : ''}`}
-                        onClick={() => !isSelectedInOther && handleManifestationClick(0, opt)}
-                        disabled={isSelectedInOther}
-                      >
-                        {opt}
-                        {isSelected && <span className="checkmark">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Second Manifestation Dropdown */}
-            <div className="filter-dropdown">
-              <button
-                className={`filter-dropdown-button ${openDropdown === 'manifestation-1' ? 'open' : ''} ${inputs.Manifestations?.Age_of_Onset_of?.[1] ? 'has-selection' : ''}`}
-                onClick={() => handleDropdownToggle('manifestation', '1')}
-              >
-                <span className="filter-value">
-                  {inputs.Manifestations?.Age_of_Onset_of?.[1] || 'Manifestation 2'}
-                </span>
-                <span className="filter-arrow"></span>
-              </button>
-              
-              {openDropdown === 'manifestation-1' && (
-                <div className="filter-dropdown-menu">
-                  {fieldConfig.Manifestations.Age_of_Onset_of.map(opt => {
-                    const isSelected = inputs.Manifestations?.Age_of_Onset_of?.[1] === opt;
-                    const isSelectedInOther = inputs.Manifestations?.Age_of_Onset_of?.[0] === opt;
-                    return (
-                      <button
-                        key={opt}
-                        className={`filter-option ${isSelected ? 'selected' : ''} ${isSelectedInOther ? 'disabled' : ''}`}
-                        onClick={() => !isSelectedInOther && handleManifestationClick(1, opt)}
-                        disabled={isSelectedInOther}
-                      >
-                        {opt}
-                        {isSelected && <span className="checkmark">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          // Single manifestation dropdown for box/violin plots
-          Object.entries(fieldConfig.Manifestations).map(([field, options]) => {
-            const dropdownKey = `Manifestations-${field}`;
-            const isOpen = openDropdown === dropdownKey;
-            const selectedValue = inputs.Manifestations?.[field];
-
-            return (
-              <div key={dropdownKey} className="filter-dropdown">
-                <button
-                  className={`filter-dropdown-button ${isOpen ? 'open' : ''} ${selectedValue ? 'has-selection' : ''}`}
-                  onClick={() => handleDropdownToggle('Manifestations', field)}
-                >
-                  <span className="filter-value">
-                    {selectedValue || 'Manifestation'}
+                {option.label}
+                {option.value === value && (
+                  <span className="menu__check" aria-hidden="true">
+                    ✓
                   </span>
-                  <span className="filter-arrow"></span>
-                </button>
-                
-                {isOpen && (
-                  <div className="filter-dropdown-menu">
-                    <button
-                      className={`filter-option ${!selectedValue ? 'selected' : ''}`}
-                      onClick={() => handleOptionClick('Manifestations', field, null)}
-                    >
-                      All Manifestations
-                      {!selectedValue && <span className="checkmark">✓</span>}
-                    </button>
-                    {options.map(opt => {
-                      const isSelected = selectedValue === opt;
-                      return (
-                        <button
-                          key={opt}
-                          className={`filter-option ${isSelected ? 'selected' : ''}`}
-                          onClick={() => handleOptionClick('Manifestations', field, opt)}
-                        >
-                          {opt}
-                          {isSelected && <span className="checkmark">✓</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
                 )}
-              </div>
-            );
-          })
-        )}
-
-        {/* Selectors (Sex and Severity Score) */}
-        {Object.entries(fieldConfig.Selectors).map(([field, options]) => {
-          const dropdownKey = `Selectors-${field}`;
-          const isOpen = openDropdown === dropdownKey;
-          const selectedValue = inputs.Selectors?.[field];
-
-          return (
-            <div key={dropdownKey} className="filter-dropdown">
-              <button
-                className={`filter-dropdown-button ${isOpen ? 'open' : ''} ${selectedValue ? 'has-selection' : ''}`}
-                onClick={() => handleDropdownToggle('Selectors', field)}
-              >
-                <span className="filter-value">
-                  {selectedValue 
-                    ? (field === 'Severity_Score' ? `Severity ${selectedValue}` : selectedValue)
-                    : field.replace(/_/g, ' ')
-                  }
-                </span>
-                <span className="filter-arrow"></span>
               </button>
-              
-              {isOpen && (
-                <div className="filter-dropdown-menu">
-                  <button
-                    className={`filter-option ${!selectedValue ? 'selected' : ''}`}
-                    onClick={() => handleOptionClick('Selectors', field, null)}
-                  >
-                    All {field === 'Sex' ? 'Sexes' : 'Severities'}
-                    {!selectedValue && <span className="checkmark">✓</span>}
-                  </button>
-                  {options.map(opt => {
-                    const isSelected = selectedValue === opt;
-                    return (
-                      <button
-                        key={opt}
-                        className={`filter-option ${isSelected ? 'selected' : ''}`}
-                        onClick={() => handleOptionClick('Selectors', field, opt)}
-                      >
-                        {field === 'Severity_Score' ? `Severity ${opt}` : opt}
-                        {isSelected && <span className="checkmark">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
+export default function FilterBar({
+  inputs,
+  onInputChange,
+  selectedPlot,
+  onPlotChange,
+  setInputs,
+}) {
+  const [openId, setOpenId] = useState(null);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!openId) return undefined;
+    const onPointerDown = event => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setOpenId(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [openId]);
+
+  const selected = Array.isArray(inputs.Manifestations?.Age_of_Onset_of)
+    ? inputs.Manifestations.Age_of_Onset_of
+    : [];
+
+  /** Set one axis of the scatter plot, swapping if the value is on the other. */
+  const setAxis = (index, value) => {
+    const next = [selected[0] ?? null, selected[1] ?? null];
+    const other = index === 0 ? 1 : 0;
+    if (next[other] === value) next[other] = next[index];
+    next[index] = value;
+    setInputs(prev => ({
+      ...prev,
+      Manifestations: { Age_of_Onset_of: next.filter(Boolean) },
+    }));
+  };
+
+  const manifestationOptions = MANIFESTATIONS.map(m => ({ value: m, label: m }));
+
+  return (
+    <div className="filter-bar" ref={rootRef}>
+      <div className="field filter-bar__field filter-bar__field--plot">
+        <span className="field__label">Chart</span>
+        <div className="segmented" role="group" aria-label="Chart type">
+          {PLOT_TYPES.map(plot => (
+            <button
+              type="button"
+              key={plot.value}
+              className="segmented__item"
+              aria-pressed={selectedPlot === plot.value}
+              onClick={() => onPlotChange(plot.value)}
+            >
+              {plot.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {selectedPlot === 'scatter' ? (
+        <>
+          <Dropdown
+            id="x-axis"
+            label="X axis"
+            value={selected[0] ?? null}
+            placeholder="Select"
+            options={manifestationOptions}
+            onSelect={value => setAxis(0, value)}
+            openId={openId}
+            setOpenId={setOpenId}
+          />
+          <Dropdown
+            id="y-axis"
+            label="Y axis"
+            value={selected[1] ?? null}
+            placeholder="Select"
+            options={manifestationOptions}
+            onSelect={value => setAxis(1, value)}
+            openId={openId}
+            setOpenId={setOpenId}
+          />
+        </>
+      ) : (
+        <Dropdown
+          id="manifestation"
+          label="Manifestation"
+          value={inputs.Manifestations?.Age_of_Onset_of ?? null}
+          placeholder="All"
+          options={[{ value: null, label: 'All manifestations' }, ...manifestationOptions]}
+          onSelect={value =>
+            setInputs(prev => ({
+              ...prev,
+              Manifestations: { Age_of_Onset_of: value },
+            }))
+          }
+          openId={openId}
+          setOpenId={setOpenId}
+        />
+      )}
+
+      <Dropdown
+        id="sex"
+        label="Sex"
+        value={inputs.Selectors?.Sex ?? null}
+        placeholder="All"
+        options={[
+          { value: null, label: 'All' },
+          ...SEXES.map(s => ({ value: s, label: s })),
+        ]}
+        onSelect={value => onInputChange('Selectors', 'Sex', value)}
+        openId={openId}
+        setOpenId={setOpenId}
+      />
+
+      <Dropdown
+        id="severity"
+        label="Severity"
+        value={inputs.Selectors?.Severity_Score ?? null}
+        placeholder="All"
+        options={[
+          { value: null, label: 'All' },
+          ...SEVERITIES.map(s => ({ value: s, label: `Score ${s}` })),
+        ]}
+        onSelect={value => onInputChange('Selectors', 'Severity_Score', value)}
+        openId={openId}
+        setOpenId={setOpenId}
+      />
+    </div>
+  );
+}

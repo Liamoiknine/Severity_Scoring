@@ -1,237 +1,112 @@
- /* Layout */
- .page-container {
-     min-height: 100vh;
-     height: auto;
-     padding: 2rem;
-     background: linear-gradient(to bottom, var(--bg-gradient-start), var(--bg-gradient-end));
-     font-family: sans-serif;
-     display: flex;
-     flex-direction: column;
-     align-items: center;
-     margin-top: 8.5rem;
-   }
+/*
+ * Calculator page.
+ *
+ * What this replaces:
+ *
+ *   - `margin-top: 8.5rem` — a hand-measured offset for the fixed navbar, which
+ *     pushed the content roughly 250px down the page. The navbar is sticky now,
+ *     so no page needs to reserve space for it.
+ *   - `font-family: sans-serif` on the page container, which silently dropped
+ *     the whole page off the app's font stack.
+ *   - Two `width: 400px` cards forced to equal height by `align-items:
+ *     stretch`, leaving a large void under the form.
+ *   - Bare `table` / `th` / `td` / `thead` / `tbody` element selectors, which
+ *     styled every table anywhere in the app. Now `.data-table`, scoped.
+ *   - `.btn`, `.input` and `.label` duplicated from MutationForm.css, colliding
+ *     on the same class names in one global bundle.
+ *   - Native CSS nesting that CRA does not transpile, containing an unreachable
+ *     `.right-side .right-side p` selector.
+ *   - A dead `.header`, `.disclaimer`, `.progress` and `.none`.
+ */
 
-  .header { 
-    text-align: center;
-    margin-bottom: 2rem;
- }
-
-  .main {
-    display: flex;
-    gap: 2rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: 4rem;
-    
-  }
-
-  .disclaimer {
-    margin-top: 3rem;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    text-align: center;
-    max-width: 600px;
-  }
-
-  .card {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-light);
-    border-radius: 0.5rem;
-    box-shadow: 0 2px 8px var(--shadow-md);
-    padding: 1.5rem;
-    width: 400px;
-    min-width: 300px;
-  }
-  
-  .label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-weight: bold;
-  }
-  .input {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid var(--border-lighter);
-    border-radius: 0.25rem;
-    margin-bottom: 1rem;
-  }
-  .btn {
-    width: 100%;
-    padding: 0.75rem;
-    background: var(--primary-color);
-    color: var(--text-white);
-    border: none;
-    border-radius: 0.375rem;
-    cursor: pointer;
-  }
-  .btn:disabled {
-    background: var(--primary-light);
-    cursor: not-allowed;
-  }
-  
-  /* ScoreCard extras */
-  .progress {
-    width: 100%;
-    height: 0.5rem;
-    background: var(--bg-progress);
-    border-radius: 0.25rem;
-    overflow: hidden;
-    margin: 1rem 0;
-  }
-  .progress .indicator {
-    height: 100%;
-    background: var(--status-success); /* you can switch color via inline style or extra classes */
-  }
-  
-  /* Loader / Help placeholders */
-  .loader,
-  .help-icon {
-    font-size: 2rem;
-    margin-bottom: 1rem;
-    /* you could animate .loader with CSS @keyframes */
-  }
-
-  #error{
-    font-size: 0.8rem;
-    color: var(--status-error);
-    margin-bottom: 0.5rem;
-  }
-
-.info{
-  display: flex;
-  flex-direction: row;
-  gap: 2rem;
-  align-items: flex-start;
-  justify-content: center;
+.calculator {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--s-6) var(--page-pad) var(--s-8);
 }
 
-  .left-side, .right-side{
-    width: 400px;
-    min-width: 300px;
-    
-    h4{
-      margin-bottom: 0;
-      margin-top: 2.5rem;
-    }
-  
-    .right-side p{
-      margin-top: 0.2rem;
-    }
-  }
-
-  .left-side{
-    text-align: justify;
-  }
-
-
-  .none{
-    margin-top: 0;
-  }
-  table {
-    margin-top: 1rem;
-    min-width: 400px;
-    border-collapse: collapse;
-    border: 1px solid var(--border-tertiary);
-    width: 100%;
-    background-color: var(--bg-secondary);
-    box-shadow: 0 2px 6px var(--shadow-sm);
-    font-size: 0.95rem;
-  }
-  
-  th, td {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border-tertiary);
-    text-align: left;
-  }
-  
-  thead {
-    background-color: var(--bg-table-header);
-  }
-  
-  tbody tr:nth-child(even) {
-    background-color: var(--bg-table-row);
-  }
-  
-  tbody tr:hover {
-    background-color: var(--bg-table-hover);
-  }
-  
-  th {
-    font-weight: 600;
-    color: var(--text-dark);
-  }
-  
-  td {
-    color: var(--text-light);
-  }
-
-  .info-collapsed button,
-.info-expanded button {
-  margin-top: 1.5rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--primary-color);
-  color: var(--text-white);
-  border: none;
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.info-collapsed,
-.info-expanded {
+.calculator__intro {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: 100%;
+  gap: var(--s-2);
+  max-width: 68ch;
+  margin-bottom: var(--s-5);
 }
 
-.info-expanded {
+.calculator__title {
+  font-size: var(--text-2xl);
+}
+
+.calculator__grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  /* Each card sizes to its own content rather than being stretched. */
+  align-items: start;
+  gap: var(--s-4);
+}
+
+.calculator__panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: 100%;
+  gap: var(--s-4);
+  padding: var(--s-5);
 }
 
-.info-content {
+/* ==========================================================================
+   Expected-notation disclosure
+   ========================================================================== */
+
+.notation {
   display: flex;
-  flex-direction: row;
-  gap: 2rem;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100%;
+  flex-direction: column;
+  gap: var(--s-3);
 }
 
-.info-collapsed button,
-.info-expanded button {
-  padding: 0.5rem 1rem;
-  background-color: var(--primary-color);
-  color: var(--text-white);
+.notation__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  align-self: flex-start;
+  padding: 0;
   border: none;
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  cursor: pointer;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
-@media (max-width: 885px) {
-  .info-content {
-    flex-direction: column;
-    align-items: center;
-  }
+.notation__toggle:hover {
+  text-decoration: underline;
+}
 
-  .left-side,
-  .right-side {
-    width: 100%;
-    max-width: 400px;
-    min-width: unset;
-  }
+.notation__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  animation: fade-in var(--dur) var(--ease);
+}
 
-  .right-side h4{
-    margin-top: 0;
-  }
+.notation__table td {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
 
-  table {
-    min-width: unset;
+@media (max-width: 1024px) {
+  .calculator__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
+@media (max-width: 640px) {
+  .calculator {
+    padding-top: var(--s-5);
+  }
 
+  .calculator__title {
+    font-size: var(--text-xl);
+  }
+
+  .calculator__panel {
+    padding: var(--s-4);
+  }
+}
