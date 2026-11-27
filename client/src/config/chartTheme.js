@@ -29,6 +29,21 @@ const TOKENS = {
 
   // UI accent, for chart-adjacent controls only — never a data mark
   accent: '--accent',
+
+  // Severity ramp, for where severity is a third variable
+  sev1: '--sev-1',
+  sev2: '--sev-2',
+  sev3: '--sev-3',
+  sev4: '--sev-4',
+  sev5: '--sev-5',
+  sev6: '--sev-6',
+  sevNone: '--sev-none',
+
+  // Manifestations, categorical
+  catDm: '--cat-dm',
+  catOa: '--cat-oa',
+  catHl: '--cat-hl',
+  catDi: '--cat-di',
 };
 
 // Values used if a token cannot be resolved (no document, or the stylesheet has
@@ -46,7 +61,28 @@ const FALLBACKS = {
   inkSecondary: '#52514e',
   inkMuted: '#898781',
   accent: '#1a3d82',
+  sev1: '#9ecae1',
+  sev2: '#6baed6',
+  sev3: '#4292c6',
+  sev4: '#2171b5',
+  sev5: '#08519c',
+  sev6: '#08306b',
+  sevNone: '#b4b2ab',
+  catDm: '#0072b2',
+  catOa: '#d55e00',
+  catHl: '#009e73',
+  catDi: '#cc79a7',
 };
+
+/** Color for a severity score, or the muted gray for an unscored genotype. */
+export function severityColor(theme, score) {
+  return score == null ? theme.sevNone : theme[`sev${score}`] || theme.sevNone;
+}
+
+/** Color for a manifestation key ('dm', 'oa', 'hl', 'di'). */
+export function manifestationColor(theme, key) {
+  return theme[`cat${key.charAt(0).toUpperCase()}${key.slice(1)}`] || theme.data;
+}
 
 /** Font sizes for SVG text, matching the CSS type scale. */
 export const chartType = {

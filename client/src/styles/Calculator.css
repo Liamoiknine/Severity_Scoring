@@ -1,112 +1,281 @@
 /*
- * Calculator page.
+ * The calculator: a form on the left, the answer on the right.
  *
- * What this replaces:
- *
- *   - `margin-top: 8.5rem` — a hand-measured offset for the fixed navbar, which
- *     pushed the content roughly 250px down the page. The navbar is sticky now,
- *     so no page needs to reserve space for it.
- *   - `font-family: sans-serif` on the page container, which silently dropped
- *     the whole page off the app's font stack.
- *   - Two `width: 400px` cards forced to equal height by `align-items:
- *     stretch`, leaving a large void under the form.
- *   - Bare `table` / `th` / `td` / `thead` / `tbody` element selectors, which
- *     styled every table anywhere in the app. Now `.data-table`, scoped.
- *   - `.btn`, `.input` and `.label` duplicated from MutationForm.css, colliding
- *     on the same class names in one global bundle.
- *   - Native CSS nesting that CRA does not transpile, containing an unreachable
- *     `.right-side .right-side p` selector.
- *   - A dead `.header`, `.disclaimer`, `.progress` and `.none`.
+ * The right-hand panel is never empty. Before a score is calculated it holds
+ * the worked examples, so the first thing a new visitor sees is what the tool
+ * can tell them rather than a blank card waiting on them.
  */
 
 .calculator {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--s-6) var(--page-pad) var(--s-8);
-}
-
-.calculator__intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  max-width: 68ch;
-  margin-bottom: var(--s-5);
-}
-
-.calculator__title {
-  font-size: var(--text-2xl);
-}
-
-.calculator__grid {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-  /* Each card sizes to its own content rather than being stretched. */
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  gap: var(--s-5);
   align-items: start;
+}
+
+.calculator__fields {
+  display: grid;
   gap: var(--s-4);
 }
 
-.calculator__panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  padding: var(--s-5);
+.calculator__help {
+  margin: var(--s-3) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
 }
 
-/* ==========================================================================
-   Expected-notation disclosure
-   ========================================================================== */
-
-.notation {
+.calculator__actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
+  gap: var(--s-2);
+  margin-top: var(--s-4);
 }
 
-.notation__toggle {
+/* --- Variant field with suggestions -------------------------------------- */
+
+.allele-field {
+  position: relative;
+}
+
+.allele-field__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  margin: 0;
+  padding: var(--s-1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop, 0 8px 24px rgba(17, 17, 17, 0.12));
+}
+
+.allele-field__option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.allele-field__option.is-highlighted {
+  background: var(--accent-wash);
+}
+
+.allele-field__notation {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.allele-field__meta {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* --- Result -------------------------------------------------------------- */
+
+.result__headline {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
-  align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
+  gap: var(--s-4);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+
+/* The score is the answer, so it is the largest thing on the page. */
+.result__score {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-lg);
+  background: var(--accent-wash);
   color: var(--accent);
+  font-size: 34px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.result__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.result__tier {
+  padding: 1px var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.result__criteria {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.result__section {
+  margin: var(--s-5) 0 var(--s-3);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.result__message {
+  margin: 0 0 var(--s-3);
+  color: var(--ink);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+.result__aside {
+  max-width: 68ch;
+  margin: var(--s-3) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.result--rejected .result__heading {
+  color: var(--ink);
+}
+
+/* --- Per-allele reasoning ------------------------------------------------ */
+
+.allele-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allele-readout__item {
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+}
+
+.allele-readout__notation {
+  margin: 0 0 var(--s-2);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+.allele-readout__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.allele-readout__facts dt {
+  color: var(--ink-muted);
+}
+
+.allele-readout__facts dd {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+/* --- What the score looks like in the registry --------------------------- */
+
+.in-registry {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.in-registry .btn {
+  margin-top: var(--s-3);
+}
+
+/* --- Worked examples ----------------------------------------------------- */
+
+.examples__lede {
+  max-width: 60ch;
+  margin: var(--s-2) 0 var(--s-4);
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.examples__list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.example:hover {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.example:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.example__label {
+  color: var(--ink);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
 
-.notation__toggle:hover {
-  text-decoration: underline;
-}
-
-.notation__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  animation: fade-in var(--dur) var(--ease);
-}
-
-.notation__table td {
-  font-family: var(--font-mono);
+.example__alleles {
+  color: var(--accent);
   font-size: var(--text-xs);
 }
 
-@media (max-width: 1024px) {
-  .calculator__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.example__teaches {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
-@media (max-width: 640px) {
+/* --- Narrow screens ------------------------------------------------------ */
+
+@media (max-width: 900px) {
   .calculator {
-    padding-top: var(--s-5);
-  }
-
-  .calculator__title {
-    font-size: var(--text-xl);
-  }
-
-  .calculator__panel {
-    padding: var(--s-4);
+    grid-template-columns: 1fr;
   }
 }

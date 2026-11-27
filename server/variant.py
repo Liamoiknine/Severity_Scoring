@@ -323,7 +323,7 @@ def _classify_protein(segment):
         new_one = _safe_one(new)
         if new_one is None:
             raise VariantParseError(
-                f'{segment!r}: {new!r} is not a recognised amino acid code')
+                f'{segment!r}: {new!r} is not a recognized amino acid code')
         if _is_stop(new):
             reasons.append(f'introduces a stop codon at residue {position}')
             return Variant(segment, 'protein', 'nonsense', position,
@@ -350,7 +350,7 @@ def _classify_protein(segment):
         return Variant(segment, 'protein', 'missense', position,
                        reasons=reasons, warnings=warnings)
 
-    raise VariantParseError(f'unrecognised protein notation: {segment!r}')
+    raise VariantParseError(f'unrecognized protein notation: {segment!r}')
 
 
 def _safe_one(code):
@@ -371,7 +371,7 @@ def _require_one(code, segment):
     one = _safe_one(code)
     if one is None:
         raise VariantParseError(
-            f'{segment!r}: {code!r} is not a recognised amino acid code')
+            f'{segment!r}: {code!r} is not a recognized amino acid code')
     return one
 
 
@@ -426,7 +426,7 @@ def _coding_range_to_aa(c_start, c_end):
             coding_to_aa_position(c_end if c_end else c_start))
 
 
-def _normalise_coding_body(body):
+def _normalize_coding_body(body):
     """Accept `c.1230-1233delCTCT`, which uses '-' where HGVS wants '_'.
 
     Only rewritten when the second number is larger, so genuine intronic
@@ -443,7 +443,7 @@ def _classify_coding(segment):
     if not body:
         raise VariantParseError(f'no variant after "c." in {segment!r}')
 
-    body = _normalise_coding_body(body)
+    body = _normalize_coding_body(body)
     reasons, warnings = [], []
 
     # Intronic positions (c.631+2, c.316-2) lie outside the coding sequence, so
@@ -540,7 +540,7 @@ def _classify_coding(segment):
         return Variant(segment, 'coding', consequence, aa_start, aa_end,
                        reasons=reasons, warnings=warnings)
 
-    raise VariantParseError(f'unrecognised coding notation: {segment!r}')
+    raise VariantParseError(f'unrecognized coding notation: {segment!r}')
 
 
 def _classify_coding_substitution(segment, c_pos, ref, alt, reasons, warnings):
@@ -616,7 +616,7 @@ def parse_allele(text):
     An allele bearing two variants is a single complex allele, and its
     functional impact is at least that of its most damaging variant -- so it is
     classified by the most severe consequence, which is also the convention
-    variant annotators use when summarising multiple consequences. The variants
+    variant annotators use when summarizing multiple consequences. The variants
     that were not selected are recorded in the returned Variant's reasons so the
     choice is visible.
     """
@@ -674,4 +674,4 @@ def parse(text):
             failures.append(str(exc))
 
     raise VariantParseError(
-        '; '.join(failures) or f'unrecognised mutation notation: {text!r}')
+        '; '.join(failures) or f'unrecognized mutation notation: {text!r}')

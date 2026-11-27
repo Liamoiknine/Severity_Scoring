@@ -1,0 +1,434 @@
+/*
+ * The registry page: filters, one chart, one table.
+ *
+ * A single column at a readable measure rather than the previous three-pane
+ * shell. The filters apply to both the chart and the table, so they sit above
+ * both instead of in a rail beside one of them.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--plane);
+}
+
+.page__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5) var(--s-8);
+  box-sizing: border-box;
+}
+
+.page__main--centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page__header {
+  margin-bottom: var(--s-5);
+}
+
+.page__title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.page__lede {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+/* --- Panels -------------------------------------------------------------- */
+
+.panel {
+  margin-bottom: var(--s-5);
+  padding: var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+
+.panel__note {
+  max-width: 72ch;
+  margin: 0 0 var(--s-4);
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.panel__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* --- Filters ------------------------------------------------------------- */
+
+.filters {
+  margin-bottom: var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.filters__count {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters__count strong {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--s-4) var(--s-5);
+}
+
+.filters__group-label {
+  margin: 0 0 var(--s-2);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.filters__hint {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.filters__search {
+  width: 100%;
+}
+
+/* --- Chart controls ------------------------------------------------------ */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-5);
+  margin-bottom: var(--s-4);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.control__label {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* --- The paper's finding for the selected symptom ------------------------ */
+
+.finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--surface-sunken);
+}
+
+.finding--strong { border-left-color: var(--good); }
+.finding--modest { border-left-color: var(--warning); }
+.finding--none { border-left-color: var(--border-strong); }
+
+.finding__verdict {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.finding__body {
+  flex: 1 1 32ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+/* --- Chart --------------------------------------------------------------- */
+
+.chart {
+  width: 100%;
+  min-height: 320px;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart__legend-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.chart__reference-swatch {
+  flex-shrink: 0;
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--emphasis);
+}
+
+/* How much of the cohort the chart could actually draw. Always present, so a
+   sparse column is never mistaken for a complete one. */
+.coverage {
+  max-width: 76ch;
+  margin: var(--s-4) 0 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.coverage strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Which symptom came first ------------------------------------------- */
+
+.first-onset {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.first-onset__title {
+  max-width: 68ch;
+  margin: 0 0 var(--s-3);
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading);
+}
+
+.first-onset__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--s-2) var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-onset__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: var(--text-sm);
+}
+
+.first-onset__swatch {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.first-onset__label {
+  flex: 1;
+  color: var(--ink-secondary);
+}
+
+.first-onset__value {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.first-onset__note {
+  margin: var(--s-3) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* --- Cohort table -------------------------------------------------------- */
+
+.cohort__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.cohort__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* The table scrolls inside the panel rather than widening the page, so the
+   rest of the layout stays put on a narrow screen. */
+.cohort__scroll {
+  max-height: 540px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.cohort__scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.cohort__scroll tbody tr {
+  cursor: pointer;
+}
+
+.cohort__scroll tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.cohort__scroll tbody tr.is-selected {
+  background: color-mix(in srgb, var(--emphasis) 10%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--emphasis);
+}
+
+.cohort__variants {
+  max-width: 30ch;
+  color: var(--ink-secondary);
+}
+
+.data-table__row-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.data-table__row-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Narrow screens ------------------------------------------------------ */
+
+@media (max-width: 720px) {
+  .page__main {
+    padding: var(--s-5) var(--s-4) var(--s-7);
+  }
+
+  .panel,
+  .filters {
+    padding: var(--s-4);
+  }
+
+  .controls {
+    gap: var(--s-3);
+  }
+
+  .control {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-1);
+  }
+}
+
+/* --- Chart legend -------------------------------------------------------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.legend__title {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

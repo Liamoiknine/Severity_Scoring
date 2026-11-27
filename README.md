@@ -2,20 +2,47 @@
 
 A web application for visualizing and analyzing Wolfram Syndrome patient data from the Urano Lab at Washington University in St. Louis. This tool helps researchers and clinicians explore patterns in disease manifestation and calculate predicted severity scores based on genetic mutations.
 
-## What It Does
+## What it does
 
-The application provides two main features:
+Two pages.
 
-**Severity Score Calculator** — Enter the mutation on each allele (in standard protein or coding sequence notation) and get back a predicted severity score on a 1–6 scale, along with the reasoning behind it. Both alleles are required, because the classification is defined by comparing the two.
+**Registry** — one set of filters driving a chart and a table together, over all 213
+de-identified patients. Three views:
 
-**Data Visualization Dashboard** — Explore the patient registry through interactive visualizations. You can:
-- Compare age of onset between different manifestations (Diabetes Mellitus, Optic Atrophy, Diabetes Insipidus, Hearing Loss) using scatter plots
-- View distribution patterns with box plots and violin plots
-- Filter patients by sex or severity score
-- Track specific patients and see how they compare to the overall dataset
-- View detailed statistics and patient information panels
+- **Onset by severity**, the association the paper is about: age of onset against severity
+  score, or against the Mild / Moderate / Severe tiers, for one symptom at a time. The
+  published median for each group is drawn alongside this registry's own.
+- **Onset by symptom**, all four on a shared age axis, which is also the order they tend to
+  present in, with a count of which came first.
+- **Compare two symptoms**, onset against onset within the same patient, colored by severity.
 
-All patient data is de-identified and represents real cases from the lab's registry.
+Filters cover severity (including the patients who have no score), which symptoms a patient
+has, which symptoms have a recorded onset age, inheritance, sex and a variant search. Each
+option carries the number of patients it would yield. The filter state lives in the URL, so a
+subset can be sent to a colleague as a link, and the filtered cohort downloads as CSV.
+
+**Calculator** — enter the variant on each allele and get the severity score with the
+reasoning for each allele. Both alleles are required, because the classification is defined by
+comparing the two. The fields suggest from the 183 distinct notations in the registry with the
+number of patients carrying each, and the result says what that score looks like in the
+cohort: how many patients share it, and when their symptoms began.
+
+### What the app is careful about
+
+Presence of a symptom is recorded for nearly every patient; the *age it began* often is not —
+138 of 213 for diabetes mellitus, and only 50 for diabetes insipidus. Any chart of onset is
+therefore drawing a subset, so every view states how much of the filtered cohort it could
+actually plot and why the rest is missing.
+
+The score is also not equally informative across symptoms. The paper found a clear
+association with diabetes mellitus onset, a weaker one with optic atrophy, and none with
+hearing loss or diabetes insipidus. Each view says which, so a reader is not invited to find
+a trend the authors looked for and did not find.
+
+Descriptive statistics are computed live; p-values are not. Recomputing significance over
+whatever subset a visitor has filtered to would be p-hacking through a user interface, so the
+app shows n, medians and quartiles for the current selection and cites the paper's published
+p-values as fixed context.
 
 ## How the severity score is calculated
 
@@ -94,7 +121,28 @@ Firebase/Firestore and preloaded into memory on server startup for fast querying
 uses D3.js for custom visualizations and React Router for navigation.
 
 **Frontend:** React, D3.js, React Router
-**Backend:** Flask (Python), Firebase Admin SDK, NumPy
+**Backend:** Flask (Python), Firebase Admin SDK
+
+The whole registry is about 10 kB gzipped, so the client fetches it once and does all
+filtering, grouping and summarizing in the browser. That leaves the server two endpoints:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/patients` | The registry, unfiltered |
+| `GET /api/score?m1=&m2=` | Apply the published classification to two alleles |
+
+Scoring stays on the server deliberately. `server/scoring.py` is the published classification,
+and a second copy of it in JavaScript would be a second thing to keep correct.
+
+Client modules of note:
+
+| File | Responsibility |
+|------|----------------|
+| `client/src/data/registry.js` | Every pure operation on the registry: normalizing, filtering, facet counts, quantiles, grouping |
+| `client/src/data/RegistryContext.jsx` | The single fetch, shared by both pages |
+| `client/src/config/manifestations.js` | The four symptoms, and what the paper found about each |
+| `client/src/config/severity.js` | The six scores, the three tiers, and the published contrasts |
+| `client/src/components/OnsetDistribution.jsx` | Box-and-points chart, shared by two of the three views |
 
 Server modules of note:
 
@@ -116,23 +164,32 @@ reference sequence, which is usually a typo in the notation rather than a differ
 ```bash
 # Backend (needs firebase.json at the project root, or FIREBASE_CONFIG set)
 cd server
-pip install -r requirements.txt
-python run.py            # serves on :3456
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py            # serves on :3456
 
 # Frontend
 cd client
 npm install
-npm start                # serves on :3000
+npm start                          # serves on :3000
 ```
 
-Copy `server/.env.example` to `server/.env` and set `SECRET_KEY` — it signs the session cookie
-that holds the tracking list, and the default is not secret.
+The pinned Flask 2.3.2 does not run on Python 3.13 or newer — `pkgutil.get_loader` was
+removed, and Flask of that vintage calls it. The Docker image pins Python 3.10, so deployment
+is unaffected, but a local venv needs a Python of 3.12 or below.
+
+There is no `SECRET_KEY` to set any more. It signed the session cookie that held the old
+tracking list; selection is now ordinary client-side state and the server keeps no session.
 
 ## Tests
 
 ```bash
-cd server && python -m pytest tests -q
+cd server && .venv/bin/python -m pytest -q     # 87 tests
+cd client && CI=true npx react-scripts test --watchAll=false   # 44 tests
 ```
+
+The client suite covers the pure data layer in `client/src/data/registry.js` and the CSV
+export — normalizing, filtering, facet counts, quantiles and onset grouping — because
+everything the charts and the table show is derived there.
 
 The registry suite in `server/tests/test_registry.py` checks the classifier against every row
 of `scripts/data.csv`, which carries alleles the lab annotated by hand plus a curated severity

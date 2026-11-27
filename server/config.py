@@ -1,54 +1,40 @@
 # config.py
-import os
 import json
+import os
+
 from dotenv import load_dotenv
 
-# Load environment variables from .env file
 load_dotenv()
 
+
 class Config:
-    SECRET_KEY = os.getenv('SECRET_KEY', 'dev')
+    """Application configuration.
 
-    # The tracking list is stored in a signed session cookie, so the secret key
-    # is what stops a visitor from forging one. Left at the default, that key is
-    # public knowledge. Warn loudly rather than refusing to boot, so an existing
-    # deployment does not go dark on its next restart.
-    if SECRET_KEY == 'dev':
-        print('[config] WARNING: SECRET_KEY is unset, so session cookies are '
-              'signed with a publicly known default. Set SECRET_KEY before '
-              'serving real traffic - see server/.env.example.')
+    There is no SECRET_KEY or session-cookie setup here any more. Those existed
+    for the tracked-patient list, which kept its state in a signed cookie; that
+    list is now ordinary client-side selection, so the server holds no session
+    state and signs nothing. It also retires a real hazard: the key defaulted
+    to a publicly known value, and anything it signed could be forged.
+    """
 
-    # Session cookie configuration for production
-    # In production (HTTPS), cookies must be Secure
-    SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
-    # If Secure=True (production), use 'None' for cross-origin support
-    # If Secure=False (development), use 'Lax' for same-site requests
-    # Note: SameSite='None' REQUIRES Secure=True
-    if SESSION_COOKIE_SECURE:
-        SESSION_COOKIE_SAMESITE = 'None'
-    else:
-        SESSION_COOKIE_SAMESITE = os.getenv('SESSION_COOKIE_SAMESITE', 'Lax')
-    SESSION_COOKIE_HTTPONLY = True
-    
     firebase_json = os.getenv('FIREBASE_CONFIG')
     if firebase_json:
         FIREBASE_CRED = json.loads(firebase_json)
     else:
-        # Fallback to file path for local dev
-        # Get the directory where this config file is located
+        # Local development: fall back to firebase.json at the project root.
         config_dir = os.path.dirname(os.path.abspath(__file__))
-        # Go up one level from server/ to project root, then look for firebase.json
         project_root = os.path.dirname(config_dir)
         firebase_json_path = os.path.join(project_root, 'firebase.json')
-        
+
         if not os.path.exists(firebase_json_path):
             raise FileNotFoundError(
-                f"Firebase credentials file not found at {firebase_json_path}\n"
-                "Please either:\n"
-                "1. Place your Firebase Admin SDK credentials file at the project root as 'firebase.json', OR\n"
-                "2. Set the FIREBASE_CONFIG environment variable with the JSON content as a string.\n"
-                "You can download the credentials file from Firebase Console > Project Settings > Service Accounts."
+                f'Firebase credentials not found at {firebase_json_path}\n'
+                'Either place the Firebase Admin SDK credentials file at the '
+                "project root as 'firebase.json', or set FIREBASE_CONFIG to "
+                'its JSON content.\n'
+                'Download it from Firebase Console > Project Settings > '
+                'Service Accounts.'
             )
-        
-        with open(firebase_json_path) as f:
-            FIREBASE_CRED = json.load(f)
+
+        with open(firebase_json_path) as handle:
+            FIREBASE_CRED = json.load(handle)

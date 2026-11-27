@@ -20,8 +20,8 @@ const Footer = () => {
           <div className="footer-links-section">
             <h4 className="footer-section-title">Quick Links</h4>
             <nav className="footer-nav">
-              <Link to="/" className="footer-link">Visualize Our Data</Link>
-              <Link to="/calculator" className="footer-link">Calculate Severity Score</Link>
+              <Link to="/" className="footer-link">Registry</Link>
+              <Link to="/calculator" className="footer-link">Severity score calculator</Link>
               <a
                 href={PUBLICATION.url}
                 className="footer-link"

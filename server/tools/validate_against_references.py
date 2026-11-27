@@ -48,7 +48,7 @@ REGISTRY = os.path.join(
     'scripts', 'data.csv')
 
 # VEP consequence terms mapped onto the two frame classes the severity system
-# recognises. Terms outside these sets are reported as unmapped rather than
+# recognizes. Terms outside these sets are reported as unmapped rather than
 # guessed at.
 VEP_OUT_OF_FRAME = {
     'stop_gained', 'frameshift_variant', 'start_lost', 'stop_lost',

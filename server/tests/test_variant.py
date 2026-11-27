@@ -182,9 +182,9 @@ def test_reference_mismatch_warns_but_still_scores():
     ('c.631+2T>G', 'intronic'),
     ('c.316-2A>G', 'intronic'),
     ('p.Xyz753X', 'amino acid'),
-    ('p.Gln520', 'unrecognised'),
-    ('c.425', 'unrecognised'),
-    ('garbage', 'unrecognised'),
+    ('p.Gln520', 'unrecognized'),
+    ('c.425', 'unrecognized'),
+    ('garbage', 'unrecognized'),
     ('', 'no mutation supplied'),
 ])
 def test_unscoreable_input_raises_a_useful_message(notation, expected_text):

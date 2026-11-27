@@ -65,6 +65,26 @@
   --data-1-wash: #e8f1fc;
   --emphasis: #eb6834;
 
+  /* Severity 1-6 is ordered, so it gets a sequential single-hue ramp rather
+     than six arbitrary colors. ColorBrewer Blues, which is tested for
+     color-vision deficiency. Used where severity is a third variable (the
+     comparison scatter, the table badge); the distribution chart encodes
+     severity as position and so needs no color for it at all. */
+  --sev-1: #9ecae1;
+  --sev-2: #6baed6;
+  --sev-3: #4292c6;
+  --sev-4: #2171b5;
+  --sev-5: #08519c;
+  --sev-6: #08306b;
+  --sev-none: #b4b2ab;
+
+  /* The four manifestations are categorical and unordered. Okabe-Ito, chosen
+     for being distinguishable under the common forms of color blindness. */
+  --cat-dm: #0072b2;
+  --cat-oa: #d55e00;
+  --cat-hl: #009e73;
+  --cat-di: #cc79a7;
+
   --grid: #e1e0d9;
   --axis: #c3c2b7;
 

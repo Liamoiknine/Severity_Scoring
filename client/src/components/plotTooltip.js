@@ -13,6 +13,14 @@
 
 let node = null;
 
+function escape(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function element() {
   if (node && node.isConnected) return node;
   node = document.createElement('div');
@@ -30,11 +38,15 @@ function element() {
  */
 export function showTooltip(event, { title, rows = [] } = {}) {
   const tip = element();
+  // Everything here is registry text rather than anything a visitor typed, but
+  // it is still interpolated into markup, so escape it rather than relying on
+  // the data staying tame.
   const body = [
-    title ? `<div class="plot-tooltip__title">${title}</div>` : '',
+    title ? `<div class="plot-tooltip__title">${escape(title)}</div>` : '',
     ...rows.map(
       ([label, value]) =>
-        `<div class="plot-tooltip__row"><span>${label}</span><span>${value}</span></div>`
+        `<div class="plot-tooltip__row"><span>${escape(label)}</span>` +
+        `<span>${escape(value)}</span></div>`
     ),
   ].join('');
 
