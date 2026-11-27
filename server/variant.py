@@ -207,8 +207,15 @@ def _normalize_text(text):
     for source, target in _SUBSTITUTIONS.items():
         cleaned = cleaned.replace(source, target)
     cleaned = cleaned.strip().strip(_WRAPPERS).strip()
-    # Trailing sentence punctuation, from a notation quoted mid-sentence.
-    return cleaned.rstrip('.,;:-').strip()
+    # Trailing sentence punctuation, from a notation quoted mid-sentence, and
+    # a stray leading or trailing cis separator left behind while editing.
+    #
+    # The separator needs stripping here rather than only in parse_allele,
+    # because the client trims the field before sending it: "p.Arg558Cys & "
+    # arrives as "p.Arg558Cys &", and _CIS_SEPARATOR wants whitespace on both
+    # sides of the ampersand, so the split no longer sees one. A trailing & or
+    # + is never part of a notation, so removing it costs nothing.
+    return cleaned.strip('.,;:-&+ ').strip()
 
 
 def _reject_if_not_ascii(segment):

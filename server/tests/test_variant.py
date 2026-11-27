@@ -449,8 +449,16 @@ class TestPastedInput:
         with pytest.raises(VariantParseError, match='no mutation supplied'):
             parse_allele(empty)
 
-    @pytest.mark.parametrize('stray', ['p.Arg558Cys & ', ' & p.Arg558Cys',
-                                       'p.Arg558Cys + ', ' + p.Arg558Cys'])
+    @pytest.mark.parametrize('stray', [
+        'p.Arg558Cys & ', ' & p.Arg558Cys',
+        'p.Arg558Cys + ', ' + p.Arg558Cys',
+        # Without the surrounding space, which is the form that actually
+        # reaches the server: the client trims the field before sending, and
+        # _CIS_SEPARATOR wants whitespace on both sides of the ampersand, so
+        # the trimmed string no longer splits. Testing only the spaced form
+        # passed while the real request failed.
+        'p.Arg558Cys &', 'p.Arg558Cys +', '& p.Arg558Cys',
+    ])
     def test_a_dangling_cis_separator_does_not_break_a_valid_allele(self, stray):
         # Left behind while editing. The split leaves one real variant, and
         # re-parsing the original text would carry the separator into the
