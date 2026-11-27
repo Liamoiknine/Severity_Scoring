@@ -86,15 +86,19 @@ export default function Registry() {
           </p>
         </header>
 
-        <FilterPanel
-          patients={patients}
-          filters={filters}
-          toggle={toggle}
-          setFilters={setFilters}
-          clear={clear}
-          shown={cohort.length}
-        />
+        <div className="registry">
+          <aside className="registry__rail">
+            <FilterPanel
+              patients={patients}
+              filters={filters}
+              toggle={toggle}
+              setFilters={setFilters}
+              clear={clear}
+              shown={cohort.length}
+            />
+          </aside>
 
+          <div className="registry__main">
         <section className="panel" aria-label="Chart">
           <div className="panel__head">
             <div className="segmented" role="tablist" aria-label="Chart view">
@@ -179,6 +183,8 @@ export default function Registry() {
             </div>
           ) : null}
         </section>
+          </div>
+        </div>
       </main>
       <Footer />
     </div>

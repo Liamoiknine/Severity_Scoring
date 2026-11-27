@@ -1,9 +1,12 @@
 // The one filter state behind both the chart and the table.
 //
-// Every option carries the number of patients it would yield, counted with its
-// own group's selections removed. Without that, filtering is guesswork: you
-// click severity 3, land on thirteen patients, and have no idea whether that is
-// the data being thin or the filter being wrong.
+// It sits in a rail beside them rather than stacked above, so a filter can be
+// changed with the chart still in view. That is the whole point of a filter
+// here: you click, and you watch what happens.
+//
+// Every option carries the number of patients it would yield. Without that,
+// filtering is guesswork: you click severity 3, land on thirteen patients, and
+// have no idea whether that is the data being thin or the filter being wrong.
 
 import { useId } from 'react';
 import { MANIFESTATIONS } from '../config/manifestations';
@@ -43,7 +46,8 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
     <section className="filters" aria-label="Filter the registry">
       <div className="filters__head">
         <p className="filters__count">
-          <strong>{shown}</strong> of {patients.length} patients
+          <strong>{shown}</strong>
+          <span className="filters__count-of"> of {patients.length} patients</span>
         </p>
         <button
           type="button"
@@ -51,14 +55,15 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           onClick={clear}
           disabled={clean}
         >
-          Clear filters
+          Clear
         </button>
       </div>
 
-      <div className="filters__grid">
+      <div className="filters__groups">
         <Group
           label="Severity score"
-          hint="Scores come from the two-allele classification."
+          columns={3}
+          hint="From the two-allele classification."
         >
           {SCORES.map((score) => (
             <Chip
@@ -76,12 +81,14 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
             count={severityCounts[UNSCORED]}
             active={filters.severity.includes(UNSCORED)}
             onClick={() => toggle('severity', UNSCORED)}
+            wide
           />
         </Group>
 
         <Group
-          label="Has manifestation"
-          hint="Choosing two narrows to patients who have both."
+          label="Has symptom"
+          columns={2}
+          hint="Two selected means patients with both."
         >
           {MANIFESTATIONS.map((m) => (
             <Chip
@@ -97,7 +104,8 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
 
         <Group
           label="Has onset age"
-          hint="Presence is recorded far more often than the age it began. Choosing two narrows to patients with both ages."
+          columns={2}
+          hint="Recorded far less often than presence."
         >
           {MANIFESTATIONS.map((m) => (
             <Chip
@@ -111,7 +119,7 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           ))}
         </Group>
 
-        <Group label="Inheritance">
+        <Group label="Inheritance" columns={1}>
           {INHERITANCE.map((value) => (
             <Chip
               key={value}
@@ -123,7 +131,7 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           ))}
         </Group>
 
-        <Group label="Sex">
+        <Group label="Sex" columns={2}>
           {SEXES.map((value) => (
             <Chip
               key={value}
@@ -135,46 +143,52 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           ))}
         </Group>
 
-        <Group label="Variant">
-          <div className="field filters__search">
-            <label className="field__label sr-only" htmlFor={searchId}>
-              Search variants
-            </label>
-            <input
-              id={searchId}
-              className="input"
-              type="search"
-              placeholder="e.g. Arg558Cys, 1243, c.1672"
-              value={filters.variant}
-              onChange={(event) =>
-                setFilters({ ...filters, variant: event.target.value })
-              }
-            />
-          </div>
-        </Group>
+        <div className="filters__group">
+          <label className="filters__group-label" htmlFor={searchId}>
+            Variant
+          </label>
+          <input
+            id={searchId}
+            className="input input--sm"
+            type="search"
+            placeholder="Arg558Cys, 1243, c.1672"
+            value={filters.variant}
+            onChange={(event) => setFilters({ ...filters, variant: event.target.value })}
+          />
+        </div>
       </div>
     </section>
   );
 }
 
-function Group({ label, hint, children }) {
+/**
+ * One labelled set of options.
+ *
+ * `columns` lays the chips out on a grid rather than letting them wrap. Pills
+ * are as wide as their contents, so wrapping produced ragged rows that read as
+ * carelessness; a grid gives every chip in a group the same width and lines
+ * the counts up into a column.
+ */
+function Group({ label, hint, columns = 2, children }) {
   return (
     <div className="filters__group">
       <h3 className="filters__group-label">{label}</h3>
-      <div className="filters__chips">{children}</div>
+      <div className="filters__chips" data-columns={columns}>
+        {children}
+      </div>
       {hint ? <p className="filters__hint">{hint}</p> : null}
     </div>
   );
 }
 
-function Chip({ label, count, active, onClick, title }) {
+function Chip({ label, count, active, onClick, title, wide }) {
   // An option with nothing behind it is shown, not hidden -- that the registry
   // has no patients there is information. It is just not clickable.
   const empty = count === 0;
   return (
     <button
       type="button"
-      className="chip"
+      className={`chip${wide ? ' chip--wide' : ''}`}
       aria-pressed={active}
       disabled={empty && !active}
       onClick={onClick}

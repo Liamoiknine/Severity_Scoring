@@ -162,21 +162,16 @@
   --z-tooltip: 400;
 
   /* --- Layout ----------------------------------------------------------
-     --navbar-h and --toolbar-h replace two unrelated hand-measured offsets
-     (8.5rem on the calculator, 2.2rem on the filter bar) for the same fixed
-     navbar. Anything needing clearance derives it from these. */
+     --navbar-h replaces two unrelated hand-measured offsets (8.5rem on the
+     calculator, 2.2rem on the filter bar) for the same fixed navbar. Anything
+     needing clearance derives it from this. */
   --navbar-h: 56px;
-  --toolbar-h: 56px;
-  --rail-w: 320px;
+  /* Width of the filter rail beside the chart. Narrow enough that the chart
+     keeps most of the page, wide enough for three severity chips in a row. */
+  --rail-w: 264px;
   --content-max: 1440px;
   --page-pad: var(--s-5);
   --control-h: 36px;
-}
-
-@media (max-width: 1024px) {
-  :root {
-    --rail-w: 100%;
-  }
 }
 
 @media (max-width: 640px) {

@@ -16,7 +16,7 @@
 .page__main {
   flex: 1;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: var(--s-6) var(--s-5) var(--s-8);
   box-sizing: border-box;
@@ -88,11 +88,38 @@
   font-weight: var(--weight-semibold);
 }
 
-/* --- Filters ------------------------------------------------------------- */
+/* --- Two-column shell ----------------------------------------------------
+   Filters sit beside the chart rather than above it. Stacked, every filter
+   click meant scrolling down to see what it did and back up to change it,
+   which is the opposite of what a filter is for. */
+
+.registry {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+
+/* Sticky, so the filters stay reachable while reading down the table. The
+   offset clears the fixed navbar; the max-height and scroll are the fallback
+   for a short window, where a rail taller than the viewport would otherwise
+   have its last groups permanently out of reach. */
+.registry__rail {
+  position: sticky;
+  top: calc(var(--navbar-h) + var(--s-4));
+  max-height: calc(100vh - var(--navbar-h) - var(--s-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.registry__main {
+  min-width: 0;
+}
+
+/* --- Filters -------------------------------------------------------------- */
 
 .filters {
-  margin-bottom: var(--s-5);
-  padding: var(--s-4) var(--s-5);
+  padding: var(--s-4);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -100,9 +127,9 @@
 
 .filters__head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2);
   margin-bottom: var(--s-4);
   padding-bottom: var(--s-3);
   border-bottom: 1px solid var(--border);
@@ -117,16 +144,18 @@
 
 .filters__count strong {
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }
 
-.filters__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: var(--s-4) var(--s-5);
+.filters__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
 }
 
 .filters__group-label {
+  display: block;
   margin: 0 0 var(--s-2);
   color: var(--ink-secondary);
   font-size: var(--text-xs);
@@ -135,21 +164,44 @@
   letter-spacing: 0.04em;
 }
 
+/* A grid rather than wrapped flex. Pills size to their contents, so wrapping
+   gave ragged rows and counts that lined up with nothing; equal columns make
+   every chip in a group the same width and put the counts in a column. */
 .filters__chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--s-2);
+}
+
+.filters__chips[data-columns="1"] { grid-template-columns: 1fr; }
+.filters__chips[data-columns="2"] { grid-template-columns: repeat(2, 1fr); }
+.filters__chips[data-columns="3"] { grid-template-columns: repeat(3, 1fr); }
+
+/* The chip is inline-flex by default, so on its own it shrinks to its content
+   and the counts land wherever the label happens to end. In a group it fills
+   its cell and pushes the count to the right edge, which is what puts the
+   numbers in a readable column. */
+.filters__chips .chip {
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: var(--s-2) var(--s-2);
+}
+
+.filters__chips .chip__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An option whose label will not fit alongside its siblings takes the row. */
+.chip--wide {
+  grid-column: 1 / -1;
 }
 
 .filters__hint {
   margin: var(--s-2) 0 0;
   color: var(--ink-muted);
   font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
-.filters__search {
-  width: 100%;
+  line-height: 1.45;
 }
 
 /* --- Chart controls ------------------------------------------------------ */
@@ -378,6 +430,28 @@
 }
 
 /* --- Narrow screens ------------------------------------------------------ */
+
+/* Below this the rail would squeeze the chart more than it helps, so the
+   filters go back above the content and stop being sticky -- a sticky block
+   that tall would eat most of a short window. */
+@media (max-width: 1040px) {
+  .registry {
+    grid-template-columns: 1fr;
+  }
+
+  .registry__rail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .filters__groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--s-4) var(--s-5);
+    align-items: start;
+  }
+}
 
 @media (max-width: 720px) {
   .page__main {

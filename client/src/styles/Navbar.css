@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
-  max-width: 1180px;
+  max-width: 1280px;
   height: var(--navbar-h);
   margin: 0 auto;
   padding: 0 var(--s-5);
