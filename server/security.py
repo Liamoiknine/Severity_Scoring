@@ -19,7 +19,7 @@ platform's own TLS termination and network-level protection.
 import os
 import threading
 import time
-from collections import deque
+from collections import deque, OrderedDict
 
 from flask import jsonify, request
 
@@ -40,7 +40,7 @@ SECURITY_HEADERS = {
     # that happens to begin with markup can be sniffed as HTML and executed.
     'X-Content-Type-Options': 'nosniff',
     # Clickjacking. frame-ancestors in the CSP is the modern control; this is
-    # the older header, kept for browsers that only honour it.
+    # the older header, kept for browsers that only honor it.
     'X-Frame-Options': 'DENY',
     'Content-Security-Policy': API_CSP,
     # Do not leak the requesting page's URL to anyone.
@@ -82,17 +82,37 @@ class RateLimiter:
     sharing, and a Redis dependency would be a larger thing to operate than the
     problem warrants. If this ever scales out, this is the piece to replace.
 
-    Addresses are evicted once their window has lapsed, so the table cannot
-    grow without bound from a stream of distinct clients.
+    The table is bounded two ways, and both are needed. Evicting addresses
+    whose window has lapsed handles ordinary traffic. It does nothing about a
+    client minting a fresh key per request -- X-Forwarded-For is
+    client-settable, so that is cheap -- because none of those keys is ever
+    stale. Measured, twenty thousand forged keys inside one window held 15 MB
+    and nothing was evicted, which extrapolates past the memory this instance
+    has. So there is also a hard cap, past which the least recently seen entry
+    is dropped.
+
+    Dropping an entry gives that address a fresh budget, but an address that
+    can forge its key already had one: forging defeats the count, not the cap.
+    What the cap buys is that it cannot also exhaust the memory.
     """
 
-    def __init__(self, limit, window_seconds):
+    #: ~8 MB at the measured cost per entry, which the instance can hold.
+    MAX_TRACKED = 10000
+    #: Sweep lapsed addresses once the table is at least this busy. Well below
+    #: the cap, so ordinary traffic is tidied up long before anything is
+    #: dropped, and cheap enough not to matter on the common path.
+    EVICT_ABOVE = 2048
+
+    def __init__(self, limit, window_seconds, max_tracked=None):
         self.limit = limit
         self.window = window_seconds
-        self._hits = {}
+        self.max_tracked = max_tracked or self.MAX_TRACKED
+        self.evict_above = min(self.EVICT_ABOVE, self.max_tracked)
+        self._hits = OrderedDict()
         self._lock = threading.Lock()
 
     def _evict(self, now):
+        """Drop addresses whose window has lapsed."""
         stale = [key for key, times in self._hits.items()
                  if not times or now - times[-1] > self.window]
         for key in stale:
@@ -102,11 +122,16 @@ class RateLimiter:
         """Return (allowed, retry_after_seconds)."""
         now = time.monotonic() if now is None else now
         with self._lock:
-            # Evicting on a sample of calls rather than every one keeps the
-            # common path cheap while still bounding the table.
-            if len(self._hits) > 2048:
+            if len(self._hits) >= self.evict_above:
                 self._evict(now)
+            # Still full after sweeping means the entries are live rather than
+            # stale, which is what forged keys look like. Drop from the least
+            # recently seen end until there is room.
+            while len(self._hits) >= self.max_tracked:
+                self._hits.popitem(last=False)
+
             times = self._hits.setdefault(key, deque())
+            self._hits.move_to_end(key)
             while times and now - times[0] > self.window:
                 times.popleft()
             if len(times) >= self.limit:

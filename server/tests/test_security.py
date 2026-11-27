@@ -233,3 +233,49 @@ class TestClientKey:
 
     def test_direct_requests_fall_back_to_the_socket_address(self, app):
         assert self._key(app) == '127.0.0.1'
+
+
+class TestRateLimiterMemoryBound:
+    """The table must stay bounded against the traffic it exists to resist.
+
+    Evicting lapsed addresses bounds ordinary traffic and nothing else. A
+    client minting a fresh key per request -- X-Forwarded-For is
+    client-settable, so that is cheap -- produces keys that are never stale, so
+    the sweep found nothing to remove. Measured before the cap: twenty thousand
+    forged keys inside one window held the lot, about 15 MB, extrapolating past
+    what this instance has. The limiter added to stop a flood exhausting the
+    instance could be used to exhaust it faster.
+    """
+
+    def test_forged_keys_inside_one_window_cannot_grow_the_table(self):
+        limiter = RateLimiter(limit=5, window_seconds=60, max_tracked=500)
+        for index in range(20000):
+            limiter.check(f'forged-{index}', now=0.0)
+        assert len(limiter._hits) <= 500
+
+    def test_lapsed_addresses_are_still_swept_well_before_the_cap(self):
+        # The cap is the backstop. Ordinary traffic should never reach it.
+        limiter = RateLimiter(limit=5, window_seconds=1, max_tracked=10000)
+        for index in range(3000):
+            limiter.check(f'client-{index}', now=index)
+        assert len(limiter._hits) < 3000
+
+    def test_the_most_recent_caller_survives_a_drop(self):
+        # Dropping is least-recently-seen first, so the address that just
+        # arrived is not the one discarded.
+        limiter = RateLimiter(limit=5, window_seconds=60, max_tracked=10)
+        for index in range(100):
+            limiter.check(f'forged-{index}', now=0.0)
+        assert 'forged-99' in limiter._hits
+        assert 'forged-0' not in limiter._hits
+
+    def test_an_active_caller_keeps_its_count_across_a_sweep(self):
+        # Touching an address moves it to the recent end, so a caller making
+        # steady requests is not dropped by churn around it.
+        limiter = RateLimiter(limit=3, window_seconds=60, max_tracked=10)
+        for round_ in range(20):
+            limiter.check('steady', now=0.0)
+            for index in range(5):
+                limiter.check(f'forged-{round_}-{index}', now=0.0)
+        allowed, _ = limiter.check('steady', now=0.0)
+        assert allowed is False, 'a steady caller should still be counted'

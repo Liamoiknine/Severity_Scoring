@@ -63,7 +63,7 @@ export default function CohortTable({ patients, selectedIds, onToggleSelect, onC
       <div className="empty">
         <p className="empty__title">No patients match these filters.</p>
         <p className="empty__body">
-          Loosen a filter above, or clear them to see the whole registry.
+          Loosen one of the filters, or clear them to see the whole registry.
         </p>
       </div>
     );

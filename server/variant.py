@@ -207,15 +207,21 @@ def _normalize_text(text):
     for source, target in _SUBSTITUTIONS.items():
         cleaned = cleaned.replace(source, target)
     cleaned = cleaned.strip().strip(_WRAPPERS).strip()
+
     # Trailing sentence punctuation, from a notation quoted mid-sentence, and
-    # a stray leading or trailing cis separator left behind while editing.
-    #
-    # The separator needs stripping here rather than only in parse_allele,
-    # because the client trims the field before sending it: "p.Arg558Cys & "
-    # arrives as "p.Arg558Cys &", and _CIS_SEPARATOR wants whitespace on both
-    # sides of the ampersand, so the split no longer sees one. A trailing & or
-    # + is never part of a notation, so removing it costs nothing.
-    return cleaned.strip('.,;:-&+ ').strip()
+    # a stray cis separator left behind while editing. The separator has to go
+    # here rather than only in parse_allele, because the client trims the field
+    # before sending: "p.Arg558Cys & " arrives as "p.Arg558Cys &", and
+    # _CIS_SEPARATOR wants whitespace on both sides of the ampersand.
+    cleaned = cleaned.rstrip('.,;:-&+ ').strip()
+
+    # Leading '-' and '+' are stripped from NEITHER end, because at the front
+    # of a position they are the notation: c.-20 is upstream of the start
+    # codon and c.631+2 is intronic. Stripping them turned '-20A>G' into
+    # '20A>G', which the prefix guess then read as coding and scored as a
+    # missense at residue 7 -- a confident answer to a different question,
+    # which is far worse than a rejection.
+    return cleaned.lstrip('&,;: ').strip()
 
 
 def _reject_if_not_ascii(segment):
@@ -825,8 +831,12 @@ def parse(text):
                 return _classify_protein(segment)
             if lowered.startswith('c.'):
                 return _classify_coding(segment)
-            # No prefix: guess from the shape of the value.
-            if re.match(r'^\d+[ACGTN]*[>_]', segment, re.I):
+            # No prefix: guess from the shape of the value. A leading '-' or
+            # '*' before digits is a coding position outside the translated
+            # region, and belongs with the coding branch so it gets the
+            # explanation rather than failing as unreadable protein notation.
+            if re.match(r'^[-*]?\d+[ACGTN]*[>_]', segment, re.I) or \
+                    re.match(r'^-\d', segment):
                 return _classify_coding('c.' + segment)
             return _classify_protein('p.' + segment)
         except VariantParseError as exc:

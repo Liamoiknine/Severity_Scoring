@@ -6,6 +6,16 @@
 // classification, and a second copy of it in JavaScript would be a second thing
 // to keep correct.
 
+// Set in the hosting environment, not here. Two things must agree with it and
+// neither is checked automatically:
+//
+//   * client/vercel.json names this origin in the Content-Security-Policy's
+//     connect-src. If they diverge the browser blocks every request, and the
+//     only symptom is a failed fetch with nothing in the response to explain
+//     it.
+//   * the server's CORS_ORIGINS must name the origin this app is served from.
+//
+// Change one, change all three.
 const BASE = process.env.REACT_APP_API_URL || 'http://localhost:3456/api';
 
 /** A GET that fails loudly, with the server's own message where it gave one. */

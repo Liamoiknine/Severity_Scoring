@@ -99,90 +99,90 @@ export default function Registry() {
           </aside>
 
           <div className="registry__main">
-        <section className="panel" aria-label="Chart">
-          <div className="panel__head">
-            <div className="segmented" role="tablist" aria-label="Chart view">
-              {VIEWS.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  role="tab"
-                  className="segmented__item"
-                  aria-selected={view === option.key}
-                  onClick={() => setView(option.key)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ErrorBoundary resetKey={`${view}:${manifestation}:${grouping}:${cohort.length}`}>
-            {cohort.length === 0 ? (
-              <div className="empty">
-                <p className="empty__title">No patients match these filters.</p>
-                <p className="empty__body">
-                  There is nothing to plot. Loosen a filter above, or clear them
-                  to see the whole registry.
-                </p>
+            <section className="panel" aria-label="Chart">
+              <div className="panel__head">
+                <div className="segmented" role="tablist" aria-label="Chart view">
+                  {VIEWS.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      role="tab"
+                      className="segmented__item"
+                      aria-selected={view === option.key}
+                      onClick={() => setView(option.key)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : null}
 
-            {cohort.length > 0 && view === 'severity' ? (
-              <SeverityView
-                cohort={cohort}
-                manifestation={manifestation}
-                setManifestation={setManifestation}
-                grouping={grouping}
-                setGrouping={setGrouping}
+              <ErrorBoundary resetKey={`${view}:${manifestation}:${grouping}:${cohort.length}`}>
+                {cohort.length === 0 ? (
+                  <div className="empty">
+                    <p className="empty__title">No patients match these filters.</p>
+                    <p className="empty__body">
+                      There is nothing to plot. Loosen one of the filters, or
+                      clear them to see the whole registry.
+                    </p>
+                  </div>
+                ) : null}
+
+                {cohort.length > 0 && view === 'severity' ? (
+                  <SeverityView
+                    cohort={cohort}
+                    manifestation={manifestation}
+                    setManifestation={setManifestation}
+                    grouping={grouping}
+                    setGrouping={setGrouping}
+                    selectedIds={selectedIds}
+                    onSelectPatient={toggleSelect}
+                  />
+                ) : null}
+
+                {cohort.length > 0 && view === 'manifestation' ? (
+                  <ManifestationView
+                    cohort={cohort}
+                    selectedIds={selectedIds}
+                    onSelectPatient={toggleSelect}
+                  />
+                ) : null}
+
+                {cohort.length > 0 && view === 'compare' ? (
+                  <CompareView
+                    cohort={cohort}
+                    xKey={compareX}
+                    yKey={compareY}
+                    setX={setCompareX}
+                    setY={setCompareY}
+                    selectedIds={selectedIds}
+                    onSelectPatient={toggleSelect}
+                  />
+                ) : null}
+              </ErrorBoundary>
+            </section>
+
+            <section className="panel" aria-label="Patients">
+              <CohortTable
+                patients={cohort}
                 selectedIds={selectedIds}
-                onSelectPatient={toggleSelect}
+                onToggleSelect={toggleSelect}
+                onClearSelection={clearSelection}
               />
-            ) : null}
-
-            {cohort.length > 0 && view === 'manifestation' ? (
-              <ManifestationView
-                cohort={cohort}
-                selectedIds={selectedIds}
-                onSelectPatient={toggleSelect}
-              />
-            ) : null}
-
-            {cohort.length > 0 && view === 'compare' ? (
-              <CompareView
-                cohort={cohort}
-                xKey={compareX}
-                yKey={compareY}
-                setX={setCompareX}
-                setY={setCompareY}
-                selectedIds={selectedIds}
-                onSelectPatient={toggleSelect}
-              />
-            ) : null}
-          </ErrorBoundary>
-        </section>
-
-        <section className="panel" aria-label="Patients">
-          <CohortTable
-            patients={cohort}
-            selectedIds={selectedIds}
-            onToggleSelect={toggleSelect}
-            onClearSelection={clearSelection}
-          />
-          {cohort.length ? (
-            <div className="panel__foot">
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() =>
-                  downloadCohort(cohort, cohortFilename(cohort, patients.length))
-                }
-              >
-                Download these {cohort.length} patients as CSV
-              </button>
-            </div>
-          ) : null}
-        </section>
+              {cohort.length ? (
+                <div className="panel__foot">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() =>
+                      downloadCohort(cohort, cohortFilename(cohort, patients.length))
+                    }
+                  >
+                    Download these {cohort.length} patients as CSV
+                  </button>
+                </div>
+              ) : null}
+            </section>
           </div>
         </div>
       </main>

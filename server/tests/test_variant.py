@@ -492,3 +492,37 @@ class TestNotationOutsideTheClassification:
     def test_a_synonymous_change_says_so(self):
         with pytest.raises(VariantParseError, match='synonymous'):
             parse_allele('p.Arg558=')
+
+
+class TestLeadingSignsAreNotPunctuation:
+    """A '-' or '+' at the front of a position is the notation, not noise.
+
+    Stripping stray punctuation took them with it, so '-20A>G' became '20A>G',
+    the prefix guess read that as coding, and it scored as a missense at
+    residue 7. A confident answer to a different question is worse than a
+    rejection, and nothing on screen would have shown the difference.
+    """
+
+    def test_a_prefixless_five_prime_utr_variant_is_not_scored_as_coding(self):
+        with pytest.raises(VariantParseError, match='untranslated region'):
+            parse_allele('-20A>G')
+
+    def test_a_prefixless_three_prime_utr_variant_is_not_scored_as_coding(self):
+        with pytest.raises(VariantParseError, match='untranslated region'):
+            parse_allele('*20A>G')
+
+    def test_a_prefixless_utr_range_is_not_scored_as_coding(self):
+        with pytest.raises(VariantParseError, match='untranslated region'):
+            parse_allele('-20_-18del')
+
+    def test_an_intronic_offset_keeps_its_internal_sign(self):
+        with pytest.raises(VariantParseError, match='intronic'):
+            parse_allele('c.631+2T>G')
+
+    def test_a_hyphenated_range_is_still_read_as_a_range(self):
+        # c.1230-1233delCTCT uses '-' where HGVS wants '_'; the registry
+        # contains it, and it must not be confused with an intronic offset.
+        assert parse_allele('c.1230-1233delCTCT').frame == OUT_OF_FRAME
+
+    def test_a_trailing_hyphen_is_still_treated_as_punctuation(self):
+        assert parse_allele('p.Arg558Cys-').aa_start == 558

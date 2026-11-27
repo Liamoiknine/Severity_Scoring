@@ -87,6 +87,13 @@ frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';
 frame-ancestors 'none'; upgrade-insecure-requests
 ```
 
+**The `connect-src` origin is hard-coded and nothing checks it.** The client
+reads its API base from `REACT_APP_API_URL` in the hosting environment; this
+policy names the same origin literally. If either moves without the other, the
+browser blocks every request and the only symptom is a failed fetch with
+nothing in it to explain why. Three things have to agree: `REACT_APP_API_URL`,
+this `connect-src`, and the server's `CORS_ORIGINS`.
+
 `script-src 'self'` with no `'unsafe-inline'` is possible because the build
 emits **zero inline scripts** — verified against `build/index.html`, not
 assumed. `'unsafe-inline'` is needed for `style-src` only because React
