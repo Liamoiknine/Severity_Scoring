@@ -115,14 +115,48 @@ class RateLimiter:
             return True, 0
 
 
-def client_key():
-    """The address to count against.
+#: Headers that carry the caller's address, most trustworthy first.
+#:
+#: Cloudflare fronts the deployment and overwrites CF-Connecting-IP on every
+#: request it forwards, so a client cannot forge it. True-Client-IP is the
+#: equivalent on some other edges.
+_CLIENT_IP_HEADERS = ('CF-Connecting-IP', 'True-Client-IP')
 
-    request.remote_addr is correct only because ProxyFix has already rewritten
-    it from the proxy's X-Forwarded-For. Reading that header directly here
-    would take whatever the client claimed and let anyone forge their way past
-    the limit by varying it.
+
+def client_key():
+    """The address to count a request against.
+
+    This deliberately does not use request.remote_addr, and the reason is worth
+    recording, because the obvious version was wrong in production while
+    looking fine locally.
+
+    ProxyFix(x_for=1) rewrites remote_addr from the rightmost value of
+    X-Forwarded-For, which is right behind exactly one proxy. This deployment
+    has more than one: requests arrive through Cloudflare and then an internal
+    load balancer, so the rightmost value is the balancer -- and the balancer
+    is a different host from one request to the next. Keying on it gave a
+    single client three different keys in as many requests, so a flood spread
+    itself across buckets and never reached the limit. A burst of 150 requests
+    drew 150 successes in production where the same burst locally drew
+    seventeen refusals.
+
+    So: prefer a header the edge sets and overwrites, then fall back to the
+    first entry of X-Forwarded-For, which names the original caller. That entry
+    is client-settable, so someone determined can still vary it -- but this is
+    flood control rather than authentication, and the property that matters is
+    that ordinary callers get a stable key of their own instead of sharing one.
     """
+    for header in _CLIENT_IP_HEADERS:
+        value = request.headers.get(header, '').strip()
+        if value:
+            return value
+
+    forwarded = request.headers.get('X-Forwarded-For', '')
+    if forwarded:
+        first = forwarded.split(',')[0].strip()
+        if first:
+            return first
+
     return request.remote_addr or 'unknown'
 
 

@@ -158,3 +158,78 @@ class TestRateLimitedApp:
             response = client.get('/ok')
         assert response.status_code == 429
         assert response.headers['X-Content-Type-Options'] == 'nosniff'
+
+
+class TestClientKey:
+    """Which address a request is counted against.
+
+    These exist because the first version of this shipped broken. It used
+    request.remote_addr, which ProxyFix had rewritten from the rightmost
+    X-Forwarded-For entry -- correct behind one proxy, wrong behind the two
+    this deployment actually has. The rightmost entry was an internal load
+    balancer that differed from request to request, so one client got a fresh
+    key each time and the limit never engaged: 150 requests in a burst drew
+    150 successes in production where the same burst locally drew seventeen
+    refusals.
+
+    Local tests passed throughout, because locally there is no proxy at all.
+    """
+
+    @pytest.fixture
+    def app(self):
+        from flask import Flask
+        import security
+        application = Flask(__name__)
+
+        @application.route('/key')
+        def key():
+            return {'key': security.client_key()}
+
+        return application
+
+    def _key(self, app, headers=None):
+        return app.test_client().get('/key', headers=headers or {}).get_json()['key']
+
+    def test_prefers_the_header_the_edge_overwrites(self, app):
+        key = self._key(app, {
+            'CF-Connecting-IP': '203.0.113.7',
+            'X-Forwarded-For': '198.51.100.1, 10.0.0.9',
+        })
+        assert key == '203.0.113.7'
+
+    def test_falls_back_to_the_first_forwarded_entry(self, app):
+        # The first entry names the original caller. The last names the proxy
+        # nearest the server, which is what the broken version was reading.
+        key = self._key(app, {'X-Forwarded-For': '198.51.100.1, 10.0.0.9'})
+        assert key == '198.51.100.1'
+
+    def test_an_internal_hop_never_becomes_the_key(self, app):
+        key = self._key(app, {'X-Forwarded-For': '198.51.100.1, 10.28.69.147'})
+        assert not key.startswith('10.')
+
+    def test_one_caller_behind_rotating_proxies_keeps_one_key(self, app):
+        # The exact production failure: the caller is constant, the internal
+        # hop is not. The key must follow the caller.
+        keys = {
+            self._key(app, {'X-Forwarded-For': f'198.51.100.1, 10.27.{n}.5'})
+            for n in (103, 234, 69)
+        }
+        assert len(keys) == 1
+
+    def test_separate_callers_still_get_separate_keys(self, app):
+        first = self._key(app, {'X-Forwarded-For': '198.51.100.1, 10.0.0.9'})
+        second = self._key(app, {'X-Forwarded-For': '203.0.113.9, 10.0.0.9'})
+        assert first != second
+
+    def test_whitespace_around_entries_is_tolerated(self, app):
+        assert self._key(app, {'X-Forwarded-For': '  198.51.100.1  ,10.0.0.9'}) \
+            == '198.51.100.1'
+
+    def test_an_empty_header_is_ignored_rather_than_used_as_a_key(self, app):
+        # An empty value must not become a single shared bucket for everyone.
+        key = self._key(app, {'CF-Connecting-IP': '   ',
+                              'X-Forwarded-For': '198.51.100.1'})
+        assert key == '198.51.100.1'
+
+    def test_direct_requests_fall_back_to_the_socket_address(self, app):
+        assert self._key(app) == '127.0.0.1'

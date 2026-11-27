@@ -117,10 +117,30 @@ cannot grow the table without bound. Being hand-written, it has its own tests
 the sliding window, eviction, and that an evicted client starts fresh rather
 than blocked.
 
-The address comes from `request.remote_addr` **after** `ProxyFix(x_for=1)`.
-Reading `X-Forwarded-For` directly would take whatever the client claimed and
-let anyone walk past the limit by varying a header. Exactly one proxy hop is
-trusted, matching the deployment.
+**The address resolution was wrong when first deployed, and it is worth saying
+how that was caught.** The first version keyed on `request.remote_addr` after
+`ProxyFix(x_for=1)`, which takes the rightmost `X-Forwarded-For` entry. That is
+correct behind exactly one proxy. This deployment has two — Cloudflare, then an
+internal load balancer — so the rightmost entry was the balancer, and the
+balancer differs between requests. One client got a fresh key each time, so a
+flood spread across buckets and the limit never engaged.
+
+Local tests passed throughout, because locally there is no proxy at all. It was
+found by firing a burst at the deployed service: **150 requests drew 150
+successes**, where the same burst locally drew seventeen refusals. The access
+log then showed one client logged as `10.28.69.147`, `10.27.103.156` and
+`10.27.234.215` in consecutive requests.
+
+`client_key()` now prefers `CF-Connecting-IP`, which the edge overwrites and a
+client cannot forge, and otherwise takes the **first** `X-Forwarded-For` entry,
+which names the original caller. That entry is client-settable, so someone
+determined can still vary it — but this is flood control, not authentication,
+and the property that matters is that ordinary callers get a stable key of
+their own rather than sharing one. `ProxyFix` stays for `X-Forwarded-Proto`,
+since HSTS depends on `request.is_secure`.
+
+The lesson generalizes: anything that depends on proxy topology cannot be
+validated on a laptop, and has to be exercised against the real deployment.
 
 ## Dependencies
 

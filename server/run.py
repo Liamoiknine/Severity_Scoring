@@ -24,11 +24,15 @@ def create_app():
     app.config.from_object(Config)
     app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 
-    # Render terminates TLS and forwards, so without this every request appears
-    # to come from the proxy: request.remote_addr would be one address for the
-    # whole internet and request.is_secure would read False behind HTTPS. One
-    # proxy hop is trusted, and exactly one -- trusting more would let a client
-    # forge the address the rate limiter counts.
+    # Needed for X-Forwarded-Proto: TLS terminates at the edge, so without this
+    # request.is_secure reads False behind HTTPS and the HSTS header would
+    # never be sent.
+    #
+    # It also rewrites remote_addr, but nothing depends on that any more. The
+    # rightmost X-Forwarded-For entry is correct behind exactly one proxy and
+    # this deployment has two, so that value is an internal load balancer that
+    # changes between requests. security.client_key() reads the caller's
+    # address itself; the note there records how that was found out.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # Comma-separated list, e.g. "http://localhost:3000,https://example.com".
