@@ -19,4 +19,3 @@ build/
 client/.env
 server/.env
 firebase.json
-.DS_Store

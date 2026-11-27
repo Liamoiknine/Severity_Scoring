@@ -100,7 +100,7 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 101,1,20,Recessive,0,c.605A>G (p.Glu202Gly),c.605A>G,p.Glu202Gly,missense,202,0,c.1049_1051delTCT (p.Phe350del),c.1049_1051delTCT,p.Phe350del,ins/del,350,1,0,1,Y,N,N,N,2,5,,,
 102,0,54,Dominant,0,c.923C>G (p.Ser308Cys),c.923C>G,p.Ser308Cys,missense,308,0,,,,,,,,,Y,Y,Y,Y,,,42,,2
 103,1,15,Carrier,0,c.202G>A (p.Gly674Arg),c.202G>A,p.Gly674Arg,missense,674,0,,,,,,,,,N,N,N,N,,,,,
-104,1,55,Recessive,0,c.1049_1051delTCT (p.Phe350del),c.1049_1051delTCT,p.Phe350del,ins/del,350,1,c.1549C>T (p.Arg517Cys) & c.1775T>C (p.Leu592Pro),c.1549C>T,p.Arg517Cys,missense,592,1,0,1,Y,Y,N,N,2,11,13,,
+104,1,55,Recessive,0,c.1049_1051delTCT (p.Phe350del),c.1049_1051delTCT,p.Phe350del,ins/del,350,1,c.1549C>T (p.Arg517Cys) & c.1775T>C (p.Leu592Pro),c.1549C>T,p.Arg517Cys,missense,517,0,0,1,Y,Y,N,N,2,11,13,,
 105,0,13,Recessive,0,c.124delC (p.Arg42GlufsX101),c.124delC,p.Arg42GlufsX101,"frameshift, nonsense",42,0,c.2648_2651delTCTT (p.Phe883SerfsX68),c.2648_2651delTCTT,p.Phe883SerfsX68,"frameshift, nonsense",883,1,2,1,Y,Y,Y,Y,6,4,11,,
 106,0,16,Recessive,0,c.409_424dup (p.Val142Glyfs*110),c.409_424dup,p.Val142Glyfs*110,"frameshift, nonsense",142,0,c.1243_1245del (p.Val415del),c.1243_1245del,p.Val415del,ins/del,415,1,1,1,Y,Y,Y,Y,5,4.9,8.9,,8
 107,0,15,Recessive,0,c.409_424dup (p.Val142Glyfs*110),c.409_424dup,p.Val142Glyfs*110,"frameshift, nonsense",142,0,c.1243_1245del (p.Val415del),c.1243_1245del,p.Val415del,ins/del,415,1,1,1,Y,Y,Y,Y,5,4.4,6,6,7
@@ -116,7 +116,7 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 117,0,36,Recessive,0,c.439del (p.Arg147Glyfs*17),c.439del,p.Arg147Glyfs*17,"frameshift, nonsense",147,0,c.577_579del (p.Lys193del),c.577_579del,p.Lys193del,ins/del,193,0,1,0,Y,Y,Y,Y,4,23,13,,
 118,1,24,Dominant,0,c.631+2T>G,c.631+2T>G,,missense,211,0,,,,,,,,,Y,Y,Y,Y,,3,5,17,17
 119,1,42,Recessive,0,c.621C>A (p.Val207Val),c.621C>A,p.Val207Val,missense,207,0,c.1943G>T (p.Trp648Leu),c.1943G>T,p.Trp648Leu,missense,648,1,0,1,Y,Y,Y,Y,2,6,36,7,
-120,1,35,Recessive,0,c.2099G>A (p.Trp700Ter),c.2099G>A,p.Trp700Ter,missense,700,0,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,1,N,N,N,N,4,,,,
+120,1,35,Recessive,0,c.2099G>A (p.Trp700Ter),c.2099G>A,p.Trp700Ter,nonsense,700,0,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,1,N,N,N,N,6,,,,
 121,0,51,Dominant,0,c.2389G>A  (p.Asp797Asn),c.2389G>A,p.Asp797Asn,missense,797,0,,,,,,,,,Y,Y,Y,Y,,,44,,0
 122,1,24,Dominant,0,c.2389G>A (p.Asp797Asn),c.2389G>A,p.Asp797Asn,missense,797,0,,,,,,,,,N,Y,N,Y,,,16,,5
 123,0,18,Dominant,0,c.2389G>A (p.Asp797Asn),c.2389G>A,p.Asp797Asn,missense,797,0,,,,,,,,,Y,Y,Y,Y,,,12,,4
@@ -132,8 +132,8 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 134,1,38,Recessive,0,c.670C>T (p.Gln224X),c.670C>T,p.Gln224X,nonsense,224,0,c.1230-1233del4 (p.Val412SerfsX29),c.1230-1233del4,p.Val412SerfsX29,"frameshift, nonsense",412,1,2,1,Y,Y,Y,Y,6,5,8,,25
 135,1,20,Recessive,0,c.1549del (p.Arg517Alafs*5),c.1549del,p.Arg517Alafs*5,"frameshift, nonsense",517,0,c.605A>G (p.Glu202Gly),c.605A>G,p.Glu202Gly,missense,202,0,1,0,Y,Y,Y,Y,4,8,13,,
 136,0,18,Recessive,0,c.1230_1233delCTCT (p.Val412Ser*29),c.1230_1233delCTCT,p.Val412Ser*29,"frameshift, nonsense",412,1,c.1230_1233delCTCT (p.Val412Ser*29),c.1230_1233delCTCT,p.Val412Ser*29,"frameshift, nonsense",412,1,2,2,Y,Y,Y,Y,6,1.5,13,13,10
-137,1,10,Recessive,0,c.1839G>A (p.Trp613*),c.1839G>A,p.Trp613*,nonsense,613,0,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,1,Y,Y,Y,N,4,4,,,
-138,0,34,Recessive,0,c.2643_2644delCT (p. Phe882del),c.2643_2644delCT,,ins/del,882,1,c.2643_2644delCT (p. Phe882del),c.2643_2644delCT,,ins/del,882,1,0,2,Y,Y,Y,Y,3,9,23,,
+137,1,10,Recessive,0,c.1839G>A (p.Trp613*),c.1839G>A,p.Trp613*,nonsense,613,0,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,1,Y,Y,Y,N,6,4,,,
+138,0,34,Recessive,0,c.2643_2644delCT (p. Phe882del),c.2643_2644delCT,,frameshift,882,1,c.2643_2644delCT (p. Phe882del),c.2643_2644delCT,,frameshift,882,1,0,2,Y,Y,Y,Y,6,9,23,,
 139,1,42,Recessive,0,c.2452C>T (p. Arg818Cys),c.2452C>T,,missense,818,0,c.1515-1529del15 (p.505Cys_510Tyr),c.1515-1529del15,p.505Cys_510Tyr,ins/del,505,1,0,1,Y,Y,Y,Y,2,,37,,
 140,1,30,Recessive,0,c.1060_1062delTTC (p.Phe354del),c.1060_1062delTTC,p.Phe354del,ins/del,354,1,c.1699_1704delCTCTTT (p.Leu567_568del),c.1699_1704delCTCTTT,p.Leu567_568del,ins/del,567,1,0,2,Y,Y,Y,Y,3,5,14,18,
 141,1,39,Recessive,0,c.505G>A (p.Glu169Lys),c.505G>A,p.Glu169Lys,missense,169,0,c.1052A>G (p.Tyr351Cys),c.1052A>G,p.Tyr351Cys,missense,351,1,0,1,Y,Y,Y,Y,2,17,24,35,
@@ -160,7 +160,7 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 164,1,21,Recessive,0,c.1904_1907dup (p.Leu637Hisfs*76),c.1904_1907dup,p.Leu637Hisfs*76,"frameshift, nonsense",637,1,c.1037C>T (p.Pro346Leu),c.1037C>T,p.Pro346Leu,missense,346,1,1,2,Y,Y,Y,Y,5,5,11,,
 165,0,11,Recessive,0,"c.1096 C>T, (p.Gln366*)",c.1096,p.Gln366*,nonsense,366,0,"c.2560 G>A, (p.Cys847Tyr)",c.2560,p.Cys847Tyr,missense,847,0,1,0,Y,Y,Y,Y,4,,8,,9
 166,1,14,Recessive,0,c.977C>T (p.Ala326Val),c.977C>T,p.Ala326Val,missense,326,1,c.2524C>T (p.Leu842Phe),c.2524C>T,p.Leu842Phe,missense,842,0,0,1,Y,Y,Y,Y,2,13,11,,
-167,1,13,Recessive,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,c.1999C>T (p.Gln667Ter),c.1999C>T,p.Gln667Ter,missense,667,0,0,0,Y,Y,Y,Y,1,10,11,,
+167,1,13,Recessive,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,c.1999C>T (p.Gln667Ter),c.1999C>T,p.Gln667Ter,nonsense,667,0,0,0,Y,Y,Y,Y,4,10,11,,
 168,0,12,Recessive,0,c.2141_2164del (p.Asn714_Met722),c.2141_2164del,p.Asn714_Met722,ins/del,714,0,c.2141_2164del (p.Asn714_Met722),c.2141_2164del,p.Asn714_Met722,ins/del,714,0,0,0,Y,Y,Y,Y,1,1.83,9,,
 169,0,23,Recessive,0,c.376G>A (p.Ala126Thr),c.376G>A,p.Ala126Thr,missense,126,0,c.2648_2651del (p.Phe883SerfsTer68),c.2648_2651del,p.Phe883SerfsTer68,"frameshift, nonsense",883,1,1,1,Y,Y,Y,Y,4,,8,,
 170,1,19,Recessive,0,c.376G>A (p.Ala126Thr),c.376G>A,p.Ala126Thr,missense,126,0,c.2648_2651del (p.Phe883SerfsTer68),c.2648_2651del,p.Phe883SerfsTer68,"frameshift, nonsense",883,1,1,1,Y,Y,Y,Y,4,,15,,
@@ -176,10 +176,10 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 180,1,22,Recessive,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,0,0,Y,Y,Y,Y,1,20,20,,
 181,1,55,Recessive,0,c.505G>A (p.Glu169Lys),c.505G>A,p.Glu169Lys,missense,169,0,c.2314_2315insT (p.Arg772Leufs*5),c.2314_2315insT,p.Arg772Leufs*5,"frameshift, nonsense",772,0,1,0,Y,Y,Y,Y,4,4,20,,17
 182,1,35,Recessive,0,c.397G>A (p.Ala133Thr),c.397G>A,p.Ala133Thr,missense,133,0,c.1682T>G (p.Ile561Ser),c.1682T>G,p.Ile561Ser,missense,561,0,0,0,Y,Y,Y,Y,1,33,28,,
-183,1,8,Recessive,0,c.517G>T (p.Glu173Ter),c.517G>T,p.Glu173Ter,missense,173,0,c.1314_1316delCTT (p.Phe439del),c.1314_1316delCTT,p.Phe439del,missense,439,1,0,1,Y,Y,Y,Y,2,1.5,,1.5,
-184,1,8,Recessive,0,c.517G>T (p.Glu173Ter),c.517G>T,p.Glu173Ter,missense,173,0,c.1314_1316delCTT (p.Phe439del),c.1314_1316delCTT,p.Phe439del,missense,439,1,0,1,Y,Y,Y,Y,2,5,5,5,
+183,1,8,Recessive,0,c.517G>T (p.Glu173Ter),c.517G>T,p.Glu173Ter,nonsense,173,0,c.1314_1316delCTT (p.Phe439del),c.1314_1316delCTT,p.Phe439del,missense,439,1,0,1,Y,Y,Y,Y,5,1.5,,1.5,
+184,1,8,Recessive,0,c.517G>T (p.Glu173Ter),c.517G>T,p.Glu173Ter,nonsense,173,0,c.1314_1316delCTT (p.Phe439del),c.1314_1316delCTT,p.Phe439del,missense,439,1,0,1,Y,Y,Y,Y,5,5,5,5,
 185,0,30,Recessive,0,c.1230_1233del (p.Val412Serfs*29),c.1230_1233del,p.Val412Serfs*29,"frameshift, nonsense",412,1,c.505G>A (p.Glu169Lys),c.505G>A,p.Glu169Lys,missense,169,0,1,1,Y,Y,N,N,4,,,,
-187,0,17,Recessive,0,c.1944G>A (p.Trp648Ter),c.1944G>A,p.Trp648Ter,missense,648,1,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,2,Y,Y,Y,Y,5,5,14,14,
+187,0,17,Recessive,0,c.1944G>A (p.Trp648Ter),c.1944G>A,p.Trp648Ter,nonsense,648,1,c.2648_2651del (p.Phe883Serfs*68),c.2648_2651del,p.Phe883Serfs*68,"frameshift, nonsense",883,1,1,2,Y,Y,Y,Y,6,5,14,14,
 188,0,5,Dominant,0,c.1336A>C (p.Ser446Arg),c.1336A>C,p.Ser446Arg,missense,446,1,,,,,,,,,Y,Y,Y,Y,,,3,,0.083
 189,1,35,Recessive,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,0,0,N,N,N,N,1,,,,
 190,1,58,Recessive,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,c.1672C>T (p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,0,0,Y,Y,Y,Y,1,54,,,
@@ -201,7 +201,7 @@ id,sex,age,inheritance,hu,allele_1,allele_1_c,allele_1_p,mutation_1,position_1,t
 207,0,19,Recessive,0,c.2168T>C (p.Leu723Pro),c.2168T>C,p.Leu723Pro,missense,723,0,c.2168T>C (p.Leu723Pro),c.2168T>C,p.Leu723Pro,missense,723,0,0,0,N,N,N,N,1,,,,
 208,1,37,Recessive,0,c.409_424dup (p.Val142GlyfsTer110),c.409_424dup,p.Val142GlyfsTer110,"framseshift, nonsense",142,0,c.1672C>T(p.Arg558Cys),c.1672C>T,p.Arg558Cys,missense,558,0,1,0,N,N,N,N,4,,,,
 209,0,17,Recessive,0,c.2168T>C (p.Leu723Pro),c.2168T>C,p.Leu723Pro,Missense,723,0,c.2168T>C (p.Leu723Pro),c.2168T>C,p.Leu723Pro,missense,723,0,0,0,Y,N,Y,Y,1,5,,,
-210,1,30,Recessive,0,c.1698_1703del (p.Leu567_Phe568del),c.1698_1703del,p.Leu567_Phe568del,"frameshift, deletion",567,1,c.1037C>T (p.Pro346Leu),c.1037C>T,p.Pro346Leu,missense,346,1,1,2,Y,Y,Y,N,5,16,29,,
+210,1,30,Recessive,0,c.1698_1703del (p.Leu567_Phe568del),c.1698_1703del,p.Leu567_Phe568del,inframe deletion,567,1,c.1037C>T (p.Pro346Leu),c.1037C>T,p.Pro346Leu,missense,346,1,1,2,Y,Y,Y,N,3,16,29,,
 211,1,20,Recessive,0,c.1238_1240delTCT(exon 8) p.Phe413del,c.1238_1240delTCT,p.Phe413del,inframe deletion,413,1,c.1238_1240delTCT(exon 8) p.Phe413del,c.1238_1240delTCT,p.Phe413del,inframe deletion,413,1,0,2,Y,Y,Y,N,3,6,10,13,
 212,1,17,Recessive,0,c.1525_1539del (p.Val509_Tyr513del),c.1525_1539del,p.Val509_Tyr513del,ins/del,509,1,"c.1941C>A (p.Cys647*)	",c.1941C>A,p.Cys647*,nonsense,647,1,1,2,Y,Y,N,Y,5,1,15,,
 213,0,32,Dominant,0,c.2402A>G (p.Asp801Gly),c.2402A>G,p.Asp801Gly,missense,801,0,,,,,,,,,Y,Y,Y,Y,,25,25,,4.5

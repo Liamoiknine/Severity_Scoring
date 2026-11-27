@@ -1,4 +1,6 @@
-from flask import Flask, jsonify
+import os
+
+from flask import Flask
 from flask_cors import CORS
 from routes import api_bp
 from config import Config
@@ -6,7 +8,6 @@ from firebase_client import init_firebase
 
 # Factory function to create flask instance, add blueprint(s), and add configs
 def create_app():
-    import os
     app = Flask(__name__)
     app.config.from_object(Config)
 

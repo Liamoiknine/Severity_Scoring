@@ -2,21 +2,15 @@
 from flask import jsonify, request, session
 from . import api_bp
 from firebase_client import get_patients, get_feature, get_feature_grouped, check_alleles, get_allele_data, get_data_given_alleles, get_all_allele_combinations
+from variant import parse_allele as parse_variant, VariantParseError
+from scoring import score_genotype, DESCRIPTIONS as SCORE_DESCRIPTIONS
 import numpy as np
-import re
-import os
 
-# Test endpoint to verify CORS and environment variables
-@api_bp.route('/test-cors')
-def test_cors():
-    cors_origins = os.getenv('CORS_ORIGINS', 'NOT SET')
-    return jsonify({
-        'status': 'ok',
-        'cors_origins_env': cors_origins,
-        'message': 'CORS test endpoint - if you see this, CORS is working'
-    }), 200
+#: Tracked patients are held in a signed session cookie, which browsers limit to
+#: roughly 4KB. Each entry serialises to a few hundred bytes, so this keeps the
+#: list comfortably inside that budget.
+MAX_TRACKED_PATIENTS = 12
 
-# new comment
 # Get a dict of patients and their data filtered based on passed parameters
 # Returns {"age": x, "allele_1": xxx, etc...}, {"age": x, "allele_1": xxx, etc...}, ...
 @api_bp.route('/patients')
@@ -44,9 +38,12 @@ def read_patients():
                 return jsonify({'error': 'Invalid sex value'}), 400
             patients = [p for p in patients if p.get('sex') == sex_value]
 
-
         if severity:
-            patients = [p for p in patients if p.get('severity') == int(severity)]
+            try:
+                severity_value = int(severity)
+            except ValueError:
+                return jsonify({'error': 'Invalid severity value'}), 400
+            patients = [p for p in patients if p.get('severity') == severity_value]
 
         if manifestation:
             # Get the manifestation's key
@@ -98,8 +95,12 @@ def get_stats(manifestation):
             patients = [p for p in patients if p.get('sex') == sex_value]
             
         if severity:
-            patients = [p for p in patients if p.get('severity') == int(severity)]
-        
+            try:
+                severity_value = int(severity)
+            except ValueError:
+                return jsonify({'error': 'Invalid severity value'}), 400
+            patients = [p for p in patients if p.get('severity') == severity_value]
+
         # If manifestation2 is provided, calculate correlation stats
         if manifestation2:
             manifestation_key1 = manifestation  # The first manifestation is already the key
@@ -193,7 +194,10 @@ def  check_allele_validity():
         "hl":          full_allele_data["hl"][0],
         'sex':         full_allele_data['sex'][0],
         'severity':    full_allele_data['severity'][0],
-        'color':       '#ff0000',  # Default to red to match graph
+        # Matches --emphasis in the client's tokens.css. Was #ff0000, the
+        # reserved critical-status color, which made a tracked patient read
+        # as an error rather than a highlight.
+        'color':       '#eb6834',
     }
 
     current = session.get('mutations', [])
@@ -212,12 +216,21 @@ def  check_allele_validity():
         for m in current
     )
     
-    if not already_exists:
-        current.append(new_mut)
-        session['mutations'] = current
-        return jsonify(new_mut)
+    if already_exists:
+        return jsonify(None), 200
 
-    return jsonify(None), 200
+    # The tracking list lives in a signed session cookie, and browsers cap
+    # cookies at about 4KB. Past that the cookie is silently dropped and the
+    # whole list disappears, so refuse the addition with an explanation instead.
+    if len(current) >= MAX_TRACKED_PATIENTS:
+        return jsonify({
+            'error': f'The tracking list holds at most {MAX_TRACKED_PATIENTS} '
+                     'patients. Remove one before adding another.'
+        }), 409
+
+    current.append(new_mut)
+    session['mutations'] = current
+    return jsonify(new_mut)
 
 # Retrieve a dict of all the values for allele_1 and allele_2
 @api_bp.route('/get_alleles')
@@ -251,14 +264,13 @@ def calculate_stats(feature_list):
         return {'error': f'Stats failed for feature'}
     # calculate stats
     mean = np.mean(feature_list)
-    sum = np.sum(feature_list)
     count = len(feature_list)
     std = np.std(feature_list)
     median = np.median(feature_list)
     q1 = np.quantile(feature_list, 0.25)
     q3 = np.quantile(feature_list, 0.75)
-    min = np.min(feature_list)
-    max = np.max(feature_list)
+    minimum = np.min(feature_list)
+    maximum = np.max(feature_list)
 
     # assemble into a JSON‑serializable dict
     stats = {
@@ -266,10 +278,10 @@ def calculate_stats(feature_list):
         "Mean":                round(float(mean), 2),
         "Median":              round(float(median), 2),
         "Standard Deviation":  round(float(std), 2),
-        "Minimum":             round(float(min), 2),
+        "Minimum":             round(float(minimum), 2),
         "First Quartile":      round(float(q1), 2),
         "Third Quartile":      round(float(q3), 2),
-        "Maximum":             round(float(max), 2)
+        "Maximum":             round(float(maximum), 2)
     }
     return stats
 
@@ -336,353 +348,48 @@ def update_mutation():
     session['mutations'] = current
     return jsonify({ 'success': True, 'mutations': current }), 200
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 @api_bp.route('/score', methods=['GET'])
 def get_score():
+    """Score a genotype from two allele notations.
+
+    Parsing and classification live in variant.py; the score table lives in
+    scoring.py, transcribed from the Urano Lab severity write-up. This route
+    only translates between HTTP and those modules.
+    """
     m1 = request.args.get('m1')
     m2 = request.args.get('m2')
-    print("Received m1:", m1)
-    print("Received m2:", m2)
+
     if not m1 or not m2:
         return jsonify({
             "success": False,
             "score":   None,
-            "error":   "Please enter values for both 'Mutation 1' and 'Mutation 2'"
+            "error":   ("The severity classification is defined for two alleles. "
+                        "Please enter values for both 'Mutation 1' and 'Mutation 2'.")
         }), 400
 
-    try:
-        info1 = parse_mutation(m1)
-        print("First mutation:", info1)
-    except ValueError as e:
-        print("Failure!", e)
-        return jsonify({
-            "success": False,
-            "score":   None,
-            "error":   "Invalid entry for 'Mutation 1'. Please see 'Expected Mutation Form' for more information"
-        }), 400
-    
-    try:
-        info2 = parse_mutation(m2)
-        print("Second mutation:", info2)
-    except ValueError as e:
-        print("Failure!", e)
-        return jsonify({
-            "success": False,
-            "score":   None,
-            "error":   "Invalid entry for 'Mutation 2'. Please see 'Expected Mutation Form' for more information"
-        }), 400
-
-    in_frame     = {"substitution", "delins", "insertion", "duplication", "deletion", "missense"}
-    out_of_frame = {"frameshift", "nonsense"}
-
-    m1_in_frame = (True  if info1["mutation_type"] in  in_frame
-                   else False if info1["mutation_type"] in out_of_frame
-                   else None)
-    m2_in_frame = (True  if info2["mutation_type"] in  in_frame
-                   else False if info2["mutation_type"] in out_of_frame
-                   else None)
-    m1_tmem = info1["is_transmembrane"]
-    m2_tmem = info2["is_transmembrane"]
-
-    if any(x is None for x in (m1_in_frame, m2_in_frame, m1_tmem, m2_tmem)):
-        return jsonify({
-            "success": False,
-            "score":   None,
-            "error":   "At least on mutation entry was invalid. See  'Expected Mutation Form' for more information'"
-        }), 400
-
-    # scoring logic
-    if m1_in_frame and m2_in_frame:
-        if m1_tmem and m2_tmem:
-            score = 3
-        elif m1_tmem or m2_tmem:
-            score = 2
-        else:
-            score = 1
-    elif m1_in_frame and not m2_in_frame:
-        score = 5 if m1_tmem else 4
-    elif not m1_in_frame and m2_in_frame:
-        score = 5 if m2_tmem else 4
-    else:
-        score = 6
-
-    return jsonify({"success": True, "score": score})
-
-
-def parse_mutation(mutation):
-    print("inside parse mutation:", mutation)
-    prot = None
-
-    # 1) "(p.…)" notation?
-    m = re.search(r'\((p\.[^)]+)\)', mutation)
-    if m:
-        prot = m.group(1)
-    # 2) bare "p.…"
-    elif mutation.lower().startswith("p."):
-        prot = mutation
-
-    if prot:
+    alleles = {}
+    for label, raw in (('Mutation 1', m1), ('Mutation 2', m2)):
         try:
-            return parse_protein_mutation(prot)
-        except ValueError as e:
-            print("protein parse failed:", e)
-            # fall back to coding‐DNA
-            pass
+            alleles[label] = parse_variant(raw)
+        except VariantParseError as exc:
+            return jsonify({
+                "success": False,
+                "score":   None,
+                "error":   f"Could not interpret '{label}': {exc}"
+            }), 400
 
-    # strip off any trailing " (p.…)" before coding parse
-    coding_only = re.sub(r'\s*\(p\.[^)]+\)', '', mutation)
-    print("Trying coding on:", coding_only)
-    return parse_coding_sequence_mutation(coding_only)
+    variant_1, variant_2 = alleles['Mutation 1'], alleles['Mutation 2']
+    score, explanation = score_genotype(variant_1, variant_2)
 
-
-def parse_protein_mutation(mutation):
-    print("inside parse PROTEIN mutation:", mutation)
-
-    info = dict.fromkeys([
-        'notation_type','aa_format','orig_aa','new_aa',
-        'start','end','ref','alt','position',
-        'mutation_type','is_transmembrane'
-    ], None)
-
-    AA_THREE_TO_ONE = {
-        'Ala':'A','Arg':'R','Asn':'N','Asp':'D','Cys':'C',
-        'Gln':'Q','Glu':'E','Gly':'G','His':'H','Ile':'I',
-        'Leu':'L','Lys':'K','Met':'M','Phe':'F','Pro':'P',
-        'Ser':'S','Thr':'T','Trp':'W','Tyr':'Y','Val':'V',
-        'Ter':'*','Sec':'U','Pyl':'O'
-    }
-
-    prot_patterns = [
-        # three‐letter nonsense: p.Glu753* or p.Glu753X
-        ('nonsense_3', re.compile(r'^(?:p\.)?([A-Za-z]{3})(\d+)(\*|X)$', re.IGNORECASE)),
-        ('del_single', re.compile(r'^(?:p\.)?([A-Za-z]{3})(\d+)del$',       re.IGNORECASE)),
-        ('del_range',  re.compile(r'^(?:p\.)?([A-Za-z]{3})(\d+)_([A-Za-z]{3})(\d+)del$', re.IGNORECASE)),
-        ('dup_range',  re.compile(r'^(?:p\.)?([A-Za-z]{3})(\d+)_([A-Za-z]{3})(\d+)dup$', re.IGNORECASE)),
-        ('ins',        re.compile(r'^(?:p\.)?([A-Za-z]{3})(\d+)_([A-Za-z]{3})(\d+)ins([A-Za-z]{3})$', re.IGNORECASE)),
-        ('sub_3',      re.compile(
-                          r'^(?:p\.)?([A-Za-z]{3})(\d+)([A-Za-z]{3})(fs\*?\d*|\*|X)?$',
-                          re.IGNORECASE
-                      )),
-        ('sub_1',      re.compile(
-                          r'^(?:p\.)?([ACDEFGHIKLMNPQRSTVWY])'      # orig
-                          r'(\d+)'                                   # pos
-                          r'([ACDEFGHIKLMNPQRSTVWYX\*])'            # new
-                          r'(fs\*?\d*)?$',                          # optional frameshift suffix
-                          re.IGNORECASE
-                      )),
-    ]
-
-    for kind, pat in prot_patterns:
-        m = pat.match(mutation)
-        if not m:
-            continue
-
-        info['notation_type'] = 'protein'
-        groups = m.groups()
-
-        if kind == 'nonsense_3':
-            orig3, pos, _ = groups
-            orig3 = orig3.title()
-            info.update({
-                'aa_format':     'three_letter',
-                'orig_aa':       AA_THREE_TO_ONE[orig3],
-                'new_aa':        '*',
-                'start':         int(pos),
-                'end':           int(pos),
-                'position':      int(pos),
-                'mutation_type': 'nonsense'
-            })
-
-        elif kind == 'del_single':
-            orig3, pos = groups
-            orig3 = orig3.title()
-            info.update({
-                'aa_format':     'three_letter',
-                'orig_aa':       AA_THREE_TO_ONE[orig3],
-                'new_aa':        None,
-                'start':         int(pos),
-                'end':           int(pos),
-                'position':      int(pos),
-                'mutation_type': 'deletion'
-            })
-
-        elif kind == 'del_range':
-            _, s, _, e = groups
-            info.update({
-                'aa_format':     'three_letter',
-                'start':         int(s),
-                'end':           int(e),
-                'position':      int(s),
-                'mutation_type': 'deletion'
-            })
-
-        elif kind == 'dup_range':
-            _, s, _, e = groups
-            info.update({
-                'aa_format':     'three_letter',
-                'start':         int(s),
-                'end':           int(e),
-                'position':      int(s),
-                'mutation_type': 'duplication'
-            })
-
-        elif kind == 'ins':
-            _, s, _, e, ins3 = groups
-            ins3 = ins3.title()
-            info.update({
-                'aa_format':     'three_letter',
-                'new_aa':        AA_THREE_TO_ONE[ins3],
-                'start':         int(s),
-                'end':           int(e),
-                'position':      int(s),
-                'mutation_type': 'insertion'
-            })
-
-        elif kind == 'sub_3':
-            orig3, pos, new3, suffix = groups
-            orig3, new3 = orig3.title(), new3.title()
-            one_orig = AA_THREE_TO_ONE[orig3]
-            one_new  = AA_THREE_TO_ONE[new3]
-            info.update({
-                'aa_format':     'three_letter',
-                'orig_aa':       one_orig,
-                'new_aa':        one_new,
-                'position':      int(pos),
-            })
-            if suffix and suffix.lower().startswith('fs'):
-                info['mutation_type'] = 'frameshift'
-            elif one_new == '*' or suffix in ('*', 'X'):
-                info['mutation_type'] = 'nonsense'
-            else:
-                info['mutation_type'] = 'missense'
-
-        elif kind == 'sub_1':
-            orig1, pos, new1, suffix = groups
-            orig1, new1 = orig1.upper(), new1.upper()
-            info.update({
-                'aa_format':     'one_letter',
-                'orig_aa':       orig1,
-                'new_aa':        new1,
-                'position':      int(pos),
-            })
-            if suffix and suffix.lower().startswith('fs'):
-                info['mutation_type'] = 'frameshift'
-            elif new1 in ('*', 'X'):
-                info['mutation_type'] = 'nonsense'
-            else:
-                info['mutation_type'] = 'missense'
-
-        # set TM status if we have a position
-        if info['position'] is not None:
-            info['is_transmembrane'] = is_in_transmembrane(info['position'])
-
-        return info
-
-    # if nothing matched
-    raise ValueError(f"Unrecognized protein mutation format: {mutation!r}")
-
-
-def parse_coding_sequence_mutation(mutation):
-    print("inside parse CODING mutation:", mutation)
-
-    info = dict.fromkeys([
-        'notation_type','aa_format','orig_aa','new_aa',
-        'start','end','ref','alt','position',
-        'mutation_type','is_transmembrane'
-    ], None)
-
-    coding_patterns = [
-        ('substitution', re.compile(r'^c\.(\d+)([ACGTNatgcy]+)>([ACGTNatgcy]+)$', re.IGNORECASE)),
-        ('delins',       re.compile(r'^c\.(\d+)_(\d+)delins([A-Za-z0-9]+)$', re.IGNORECASE)),
-        ('insertion',    re.compile(r'^c\.(\d+)_(\d+)ins([A-Za-z0-9]+)$', re.IGNORECASE)),
-        ('duplication',  re.compile(r'^c\.(\d+)(?:_(\d+))?dup([A-Za-z0-9]*)$', re.IGNORECASE)),
-        ('deletion',     re.compile(r'^c\.(\d+)(?:_(\d+))?del([A-Za-z0-9]+)$', re.IGNORECASE)),
-    ]
-
-    for name, pat in coding_patterns:
-        m = pat.match(mutation)
-        if not m:
-            continue
-
-        info['notation_type'] = 'coding'
-        groups = m.groups()
-
-        if name == 'substitution':
-            start, ref, alt = groups
-            info.update({
-                'mutation_type':'substitution',
-                'start':        int(start),
-                'position':     int(start),
-                'ref':          ref,
-                'alt':          alt
-            })
-        elif name == 'delins':
-            s, e, alt = groups
-            info.update({
-                'mutation_type':'delins',
-                'start':        int(s),
-                'end':          int(e),
-                'alt':          alt,
-                'position':     int(s)
-            })
-        elif name == 'insertion':
-            s, e, alt = groups
-            info.update({
-                'mutation_type':'insertion',
-                'start':        int(s),
-                'end':          int(e),
-                'alt':          alt,
-                'position':     int(s)
-            })
-        elif name == 'duplication':
-            s, e, dup = groups
-            info.update({
-                'mutation_type':'duplication',
-                'start':        int(s),
-                'end':          int(e) if e else None,
-                'alt':          dup,
-                'position':     int(s)
-            })
-        elif name == 'deletion':
-            s, e, ref = groups
-            info.update({
-                'mutation_type':'deletion',
-                'start':        int(s),
-                'end':          int(e) if e else None,
-                'ref':          ref,
-                'position':     int(s)
-            })
-
-        if info['position'] is not None:
-            aa_pos = (info['position'] + 2) // 3
-            info['is_transmembrane'] = is_in_transmembrane(aa_pos)
-
-        return info
-
-    raise ValueError(f"Unrecognized coding mutation format: {mutation!r}")
-
-
-def is_in_transmembrane(pos):
-    transmembrane_domains = [
-        (314, 334), (340, 360), (402, 422), (427, 447),
-        (465, 485), (496, 516), (529, 549), (563, 583),
-        (589, 609), (632, 652), (870, 890)
-    ]
-    return any(s <= pos <= e for s, e in transmembrane_domains)
+    return jsonify({
+        "success":     True,
+        "score":       score,
+        "explanation": explanation,
+        "criteria":    SCORE_DESCRIPTIONS[score],
+        "alleles": {
+            "Mutation 1": variant_1.to_dict(),
+            "Mutation 2": variant_2.to_dict(),
+        },
+        "warnings": [f'{label}: {w}'
+                     for label, v in alleles.items() for w in v.warnings],
+    })

@@ -8,7 +8,16 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev')
-    
+
+    # The tracking list is stored in a signed session cookie, so the secret key
+    # is what stops a visitor from forging one. Left at the default, that key is
+    # public knowledge. Warn loudly rather than refusing to boot, so an existing
+    # deployment does not go dark on its next restart.
+    if SECRET_KEY == 'dev':
+        print('[config] WARNING: SECRET_KEY is unset, so session cookies are '
+              'signed with a publicly known default. Set SECRET_KEY before '
+              'serving real traffic - see server/.env.example.')
+
     # Session cookie configuration for production
     # In production (HTTPS), cookies must be Secure
     SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() == 'true'

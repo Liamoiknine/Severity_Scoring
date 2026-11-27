@@ -17,6 +17,14 @@ def init_firebase(app):
     _patients_cache = [doc.to_dict() for doc in docs if doc.exists]
     print(f"[Init] Preloaded {len(_patients_cache)} patient records into cache")
 
+# Some registry allele strings carry stray leading/trailing whitespace, which
+# made otherwise-identical alleles compare as different: the patient picker
+# listed 'c.937C>T (p.His313Tyr)' twice, and an "already tracked" check could
+# miss a match. Every allele comparison goes through here.
+def _allele_key(value):
+    return value.strip() if isinstance(value, str) else value
+
+
 # Return dict of all patients and their associated data
 def get_patients():
     return _patients_cache if _patients_cache is not None else []
@@ -53,9 +61,11 @@ def get_allele_data():
 def get_data_given_alleles(a1, a2):
     fields = ["allele_1", "allele_2", "inheritance", "dm", "oa", "di", "hl", 'sex', 'severity']
     data = { field: [] for field in fields }
+    a1, a2 = _allele_key(a1), _allele_key(a2)
 
     for record in _patients_cache:
-        if record.get("allele_1") == a1 and (a2 is None or record.get("allele_2") == a2):
+        if _allele_key(record.get("allele_1")) == a1 and (
+                a2 is None or _allele_key(record.get("allele_2")) == a2):
             data["allele_1"].append(record.get("allele_1"))
             data["allele_2"].append(record.get("allele_2"))
             for feature in fields[2:]:
@@ -64,11 +74,13 @@ def get_data_given_alleles(a1, a2):
 
 # Determine if for any one patient, their feature "allele_1" and "allele_2" match a1 and a2 provided
 def check_alleles(a1, a2):
+    a1, a2 = _allele_key(a1), _allele_key(a2)
     for record in _patients_cache:
-        if a2 is None and record.get("allele_1") == a1:
+        first = _allele_key(record.get("allele_1"))
+        if a2 is None and first == a1:
             return True
 
-        if record.get("allele_1") == a1 and record.get("allele_2") == a2:
+        if first == a1 and _allele_key(record.get("allele_2")) == a2:
             return True
     return False
 
@@ -79,9 +91,9 @@ def get_all_allele_combinations():
     
     combinations = set()
     for record in _patients_cache:
-        a1 = record.get("allele_1")
-        a2 = record.get("allele_2")
-        if a1 is not None:
+        a1 = _allele_key(record.get("allele_1"))
+        a2 = _allele_key(record.get("allele_2"))
+        if a1:
             # Create tuple for uniqueness check (None becomes None, not "None")
             combo = (a1, a2)
             combinations.add(combo)

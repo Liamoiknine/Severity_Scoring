@@ -3,14 +3,20 @@ import os
 import firebase_admin
 from firebase_admin import credentials, firestore
 
-# Initialize admin connection to firestore db
-cred_path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS', '../../firebase.json')
+# Initialize admin connection to firestore db.
+# Default credentials live at the project root, one level up from scripts/.
+SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+
+cred_path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS',
+                      os.path.join(PROJECT_ROOT, 'firebase.json'))
 cred = credentials.Certificate(cred_path)
 firebase_admin.initialize_app(cred)
 
 db = firestore.client()
 
-CSV_PATH = 'data.csv'
+# Resolve alongside this script so the import works from any working directory.
+CSV_PATH = os.path.join(SCRIPT_DIR, 'data.csv')
 COLL     = 'patients'
 
 with open(CSV_PATH, newline='') as f:
