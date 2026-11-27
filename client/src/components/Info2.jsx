@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PUBLICATION, PUBLICATION_CITATION } from '../config/publication';
 import '../styles/Info2.css';
 
 export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 'visualization' }) {
@@ -51,6 +52,21 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
         </>
     );
 
+    const publicationContent = (
+        <p className="help-modal-citation">
+            The scoring system is published in{' '}
+            <a
+                className="help-modal-citation-link"
+                href={PUBLICATION.url}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {PUBLICATION.title}
+            </a>
+            . {PUBLICATION_CITATION}
+        </p>
+    );
+
     return (
         <div className="overlay" onClick={onToggle}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -81,6 +97,7 @@ export default function Info2({ isClosed: externalIsClosed, onToggle, variant = 
                 <div className="modal__body">
                     <div className="help-modal-body-content" key={activeTab}>
                         {activeTab === 'visualization' ? visualizationContent : calculatorContent}
+                        {publicationContent}
                     </div>
                     <div className="help-modal-divider"></div>
                     <div className="help-modal-report-section">

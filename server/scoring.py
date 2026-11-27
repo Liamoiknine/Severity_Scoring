@@ -1,8 +1,20 @@
 """The Wolfram Syndrome severity score, 1-6.
 
-Transcribed directly from the Urano Lab classification write-up. Severity is
-defined by age of onset of the core manifestations, and predicted from two
-genotypic features (Lee et al., 2023):
+Transcribed directly from the published classification:
+
+    Oiknine L, Tang AF, Lee EM, Palaniappan N, Verma M, Vand K, Somalraju S,
+    Chandra Janga S, Urano F (2026). Genotype-based severity scoring system in
+    Wolfram Syndrome: correlation with onset of cardinal symptoms and WFS1 gene
+    variant types. Frontiers in Genetics 17:1839135.
+    doi: 10.3389/fgene.2026.1839135
+
+The six definitions below are word for word the ones in that paper, which also
+cites this application's calculator -- so a change to any of them is a
+correction to the paper, not a code change. A copy of the article is vendored
+at docs/, with the open questions it does not settle; see docs/README.md.
+
+Severity is defined by age of onset of the core manifestations, and predicted
+from two genotypic features (Lee et al., 2023):
 
   * whether each allele is in-frame (missense, ins/del) or out-of-frame
     (frameshift/nonsense), and

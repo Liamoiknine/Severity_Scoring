@@ -19,10 +19,16 @@ All patient data is de-identified and represents real cases from the lab's regis
 
 ## How the severity score is calculated
 
-The scoring system comes from the Urano Lab classification write-up, which predicts severity
-from two genotypic features (Lee et al., 2023): whether each allele is **in-frame** (missense,
-in-frame insertion/deletion) or **out-of-frame** (frameshift, nonsense), and whether an
-in-frame variant lies inside a **transmembrane domain** of wolframin.
+The scoring system is the one published in [Oiknine et al. (2026), *Frontiers in Genetics*
+17:1839135](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2026.1839135/full).
+It predicts severity from two genotypic features (Lee et al., 2023): whether each allele is
+**in-frame** (missense, in-frame insertion/deletion) or **out-of-frame** (frameshift, nonsense),
+and whether an in-frame variant lies inside a **transmembrane domain** of wolframin.
+
+The six definitions in `server/scoring.py` are word for word the ones in the paper, and the
+paper cites this application's calculator — so a change to any of them is a correction to the
+paper, not a code change. A copy of the article is vendored at
+[`docs/`](docs/README.md) under its CC BY license.
 
 | Score | Criteria |
 |-------|----------|
@@ -47,7 +53,9 @@ variant.
 codon to translate, and the classification is defined only over coding consequences. The
 calculator says so explicitly rather than guessing.
 
-Two further rules the write-up does not spell out:
+Two further rules the paper does not spell out. Both are open questions for the authors rather
+than settled policy — see [`docs/README.md`](docs/README.md) for the registry rows that turn on
+them:
 
 - **Multi-residue variants** are tested against the transmembrane domains by interval overlap,
   not by their first residue alone — a deletion that begins outside a helix and extends into it
@@ -94,7 +102,7 @@ Server modules of note:
 |------|----------------|
 | `server/wfs1.py` | Reference data: the CDS, the genetic code, the transmembrane domain map |
 | `server/variant.py` | Parses HGVS-style notation and classifies frame + location |
-| `server/scoring.py` | The six-score table, transcribed from the write-up |
+| `server/scoring.py` | The six-score table, transcribed from the published paper |
 | `server/routes/api.py` | HTTP layer only |
 | `server/tests/` | Unit tests plus a regression suite run against the patient registry |
 

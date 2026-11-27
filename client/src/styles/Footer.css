@@ -112,6 +112,25 @@
   text-align: center;
 }
 
+.footer-citation {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 800px;
+}
+
+.footer-citation-link {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-citation-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
 .footer-disclaimer {
   color: var(--ink-muted);
   font-size: var(--text-sm);
@@ -190,6 +209,7 @@
     gap: 0.5rem;
   }
 
+  .footer-citation,
   .footer-disclaimer,
   .footer-copyright {
     font-size: var(--text-sm);
