@@ -25,6 +25,7 @@ from wfs1 import (
     premature_stop_position,
     one_to_three,
     overlaps_transmembrane,
+    PROTEIN_LENGTH,
     residue_at,
     STOP_ALIASES,
     substitute,
@@ -104,6 +105,34 @@ class Variant:
         self.aa_end = aa_end if aa_end is not None else aa_start
         self.reasons = reasons or []
         self.warnings = warnings or []
+        self._check_within_protein()
+
+    def _check_within_protein(self):
+        """Refuse a residue that wolframin does not have.
+
+        Only single-base coding substitutions used to be range-checked, because
+        those go through substitute(), which returns None past the end of the
+        CDS. Everything else -- protein notation, and every coding range --
+        reached here unchecked, so p.Arg99999Cys and c.1_999999999999del were
+        both scored and answered with a straight face. A position outside the
+        protein is not a variant this classification can describe, so it is
+        rejected rather than guessed at.
+        """
+        for position in (self.aa_start, self.aa_end):
+            if position is None:
+                continue
+            if not isinstance(position, int) or position < 1:
+                raise VariantParseError(
+                    f'residue {position} is not a position in wolframin '
+                    f'(1-{PROTEIN_LENGTH})')
+            if position > PROTEIN_LENGTH:
+                raise VariantParseError(
+                    f'residue {position} lies past the end of wolframin, '
+                    f'which is {PROTEIN_LENGTH} amino acids long')
+        if (self.aa_start is not None and self.aa_end is not None
+                and self.aa_end < self.aa_start):
+            raise VariantParseError(
+                f'range {self.aa_start}-{self.aa_end} ends before it begins')
 
     @property
     def frame(self):
@@ -610,6 +639,12 @@ def severity_rank(variant):
     return 1 if variant.is_transmembrane else 0
 
 
+#: An allele may carry a few variants in cis, so it gets more room than a
+#: single notation -- but not unbounded room.
+MAX_ALLELE_LENGTH = 600
+MAX_CIS_VARIANTS = 6
+
+
 def parse_allele(text):
     """Parse one allele, which may carry more than one variant in cis.
 
@@ -623,7 +658,20 @@ def parse_allele(text):
     if text is None or not str(text).strip():
         raise VariantParseError('no mutation supplied')
 
-    pieces = [p.strip() for p in _CIS_SEPARATOR.split(str(text)) if p.strip()]
+    text = str(text)
+    # parse() bounds each piece, but this splits before calling it, so without
+    # its own limit a long chain of individually-reasonable variants would still
+    # get through. Real complex alleles in the registry carry two.
+    if len(text) > MAX_ALLELE_LENGTH:
+        raise VariantParseError(
+            f'allele is {len(text)} characters long; the longest this accepts '
+            f'is {MAX_ALLELE_LENGTH}')
+
+    pieces = [p.strip() for p in _CIS_SEPARATOR.split(text) if p.strip()]
+    if len(pieces) > MAX_CIS_VARIANTS:
+        raise VariantParseError(
+            f'this allele lists {len(pieces)} variants in cis; '
+            f'at most {MAX_CIS_VARIANTS} are accepted')
     if len(pieces) < 2:
         return parse(text)
 
@@ -653,13 +701,29 @@ def parse_allele(text):
     return chosen
 
 
+#: Longest notation we will look at. The longest allele in the registry is 26
+#: characters and the most elaborate HGVS forms are well under a hundred, so
+#: this is generous. It exists because the parser reaches int() on any run of
+#: digits, and CPython refuses to convert a string of more than 4300 digits at
+#: all -- that raised ValueError rather than VariantParseError and escaped as a
+#: 500. Bounding the input at the boundary is a better answer than catching the
+#: symptom: nothing downstream has to think about absurd input.
+MAX_NOTATION_LENGTH = 200
+
+
 def parse(text):
     """Parse and classify a single variant. Raises VariantParseError."""
     if text is None or not str(text).strip():
         raise VariantParseError('no mutation supplied')
 
+    text = str(text)
+    if len(text) > MAX_NOTATION_LENGTH:
+        raise VariantParseError(
+            f'notation is {len(text)} characters long; the longest variant '
+            f'notation this accepts is {MAX_NOTATION_LENGTH}')
+
     failures = []
-    for segment in _segments(str(text)):
+    for segment in _segments(text):
         lowered = segment.lower()
         try:
             if lowered.startswith('p.'):

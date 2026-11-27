@@ -343,3 +343,56 @@ def test_severity_rank_orders_the_three_classes():
 def test_parse_allele_falls_through_to_parse_for_a_single_variant():
     for notation in ('p.Pro346Leu', 'c.1037C>T', 'c.2663 C>A; p.S888X'):
         assert parse_allele(notation).consequence == parse(notation).consequence
+
+
+class TestPositionsOutsideTheProtein:
+    """Positions wolframin does not have must be refused, not scored.
+
+    Only single-base coding substitutions were range-checked before, because
+    those run through substitute(), which returns None past the end of the CDS.
+    Protein notation and every coding range reached the classifier unchecked,
+    so `p.Arg99999Cys` and `c.1_999999999999del` were both scored and answered
+    confidently. Worse, a long enough run of digits raised ValueError out of
+    int(), which is not a VariantParseError and so escaped the API's handler as
+    a 500.
+    """
+
+    def test_protein_residue_past_the_end_is_refused(self):
+        with pytest.raises(VariantParseError, match='past the end'):
+            parse('p.Arg99999Cys')
+
+    def test_coding_range_past_the_end_is_refused(self):
+        with pytest.raises(VariantParseError, match='past the end'):
+            parse('c.1_999999999999del')
+
+    def test_the_last_residue_is_still_accepted(self):
+        # 890 is the final amino acid, so the guard must not be off by one.
+        variant = parse('p.Ala890Thr')
+        assert variant.aa_start == 890
+
+    def test_a_real_variant_at_the_far_end_still_scores(self):
+        variant = parse('p.Phe883Serfs*68')
+        assert variant.aa_start == 883
+        assert variant.frame == OUT_OF_FRAME
+
+    def test_an_enormous_digit_run_raises_a_parse_error_not_valueerror(self):
+        # int() refuses a string of more than 4300 digits outright. That has to
+        # surface as a VariantParseError so the API answers 400, not 500.
+        with pytest.raises(VariantParseError, match='characters long'):
+            parse('c.' + '9' * 5000 + 'A>T')
+        with pytest.raises(VariantParseError, match='characters long'):
+            parse_allele('c.' + '9' * 5000 + 'A>T')
+
+    def test_a_long_chain_of_valid_variants_in_cis_is_refused(self):
+        # Each piece is fine on its own; the chain is the problem, and
+        # parse_allele splits before parse() ever sees a piece.
+        with pytest.raises(VariantParseError):
+            parse_allele(' & '.join(['p.Arg558Cys'] * 400))
+
+    def test_a_genuine_complex_allele_still_parses(self):
+        variant = parse_allele('c.1549delC & c.1597C>T')
+        assert variant.frame == OUT_OF_FRAME
+
+    def test_a_backwards_range_is_refused(self):
+        with pytest.raises(VariantParseError, match='ends before it begins'):
+            parse('p.Leu563_Tyr554del')

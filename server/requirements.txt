@@ -1,8 +1,13 @@
-Flask==2.3.2
-flask-cors==5.0.1
+# Pinned exactly so a rebuild produces the same stack. Werkzeug in particular
+# is pinned on purpose: it is a transitive dependency of Flask, and leaving it
+# open meant `pip install` silently picked up a 3.x that the pinned Flask
+# predated.
+Flask==3.1.3
+Werkzeug==3.1.9
+flask-cors==6.0.0
 firebase-admin==6.8.0
 gunicorn==23.0.0
-python-dotenv==1.0.0
+python-dotenv==1.2.2
 
 # Development only (test suite)
-pytest==8.3.4
+pytest==9.0.3

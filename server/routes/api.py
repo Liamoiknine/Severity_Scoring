@@ -15,7 +15,8 @@ from flask import jsonify, request
 
 from . import api_bp
 from firebase_client import get_patients
-from variant import parse_allele as parse_variant, VariantParseError
+from variant import (MAX_ALLELE_LENGTH, parse_allele as parse_variant,
+                     VariantParseError)
 from scoring import score_genotype, DESCRIPTIONS as SCORE_DESCRIPTIONS
 
 
@@ -54,6 +55,18 @@ def get_score():
             'error': ('The severity classification is defined for two alleles. '
                       'Please enter a variant for both.'),
         }), 400
+
+    # variant.py bounds its own input, but checking here too means an oversized
+    # value is turned away before any parsing happens, and the limit is visible
+    # at the edge where untrusted input arrives rather than only deep inside.
+    for label, raw in (('Allele 1', m1), ('Allele 2', m2)):
+        if len(raw) > MAX_ALLELE_LENGTH:
+            return jsonify({
+                'success': False,
+                'score': None,
+                'error': (f'{label} is {len(raw)} characters long; the longest '
+                          f'accepted is {MAX_ALLELE_LENGTH}.'),
+            }), 400
 
     alleles = {}
     for label, raw in (('Allele 1', m1), ('Allele 2', m2)):

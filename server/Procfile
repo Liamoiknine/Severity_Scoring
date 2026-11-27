@@ -1,1 +1,1 @@
-web: gunicorn wsgi:app
+web: gunicorn wsgi:app --workers 1 --timeout 30 --limit-request-line 2048 --limit-request-fields 50 --limit-request-field_size 4094 --access-logfile - --error-logfile -

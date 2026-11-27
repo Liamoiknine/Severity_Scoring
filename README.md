@@ -93,6 +93,21 @@ them:
   when summarising multiple consequences. The variants that were not selected are listed in the
   calculator's reasoning so the choice is visible.
 
+## Security
+
+The threat model, the hardening and what is deliberately left alone are written
+up in [SECURITY.md](SECURITY.md). In short: a public read-only API over
+published, de-identified data, so the risks worth addressing are input handling
+on the parser, response headers, abuse limits and dependency currency. All
+dependencies are pinned, the Python stack has no known vulnerabilities, and of
+the twenty npm packages that actually reach a browser all are clean bar two
+documented and unreachable `react-router` advisories.
+
+```bash
+cd server && .venv/bin/pip-audit
+cd client && npm audit
+```
+
 ## Checking against external authorities
 
 `server/tools/validate_against_references.py` compares the classifier against independent
@@ -173,9 +188,9 @@ npm install
 npm start                          # serves on :3000
 ```
 
-The pinned Flask 2.3.2 does not run on Python 3.13 or newer — `pkgutil.get_loader` was
-removed, and Flask of that vintage calls it. The Docker image pins Python 3.10, so deployment
-is unaffected, but a local venv needs a Python of 3.12 or below.
+Every dependency is pinned exactly, including Werkzeug, which is transitive. It was left open
+before, so `pip install` picked up a Werkzeug newer than the pinned Flask knew about — the sort
+of mismatch that appears as an unrelated failure much later.
 
 There is no `SECRET_KEY` to set any more. It signed the session cookie that held the old
 tracking list; selection is now ordinary client-side state and the server keeps no session.
@@ -183,7 +198,7 @@ tracking list; selection is now ordinary client-side state and the server keeps 
 ## Tests
 
 ```bash
-cd server && .venv/bin/python -m pytest -q     # 87 tests
+cd server && .venv/bin/python -m pytest -q                     # 110 tests
 cd client && CI=true npx react-scripts test --watchAll=false   # 44 tests
 ```
 
