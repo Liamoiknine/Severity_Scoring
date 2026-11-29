@@ -180,10 +180,16 @@
    and the counts land wherever the label happens to end. In a group it fills
    its cell and pushes the count to the right edge, which is what puts the
    numbers in a readable column. */
+/* The grid gives every chip in a group the same width; this centers what sits
+   inside one. Pushing the label and count to opposite edges lined the counts
+   up into a column, but at these widths it also pulled the two halves of a
+   short option apart -- "1" against the left edge and "38" against the right
+   read as two things in a box rather than one option. */
 .filters__chips .chip {
   width: 100%;
-  justify-content: space-between;
-  padding-inline: var(--s-2) var(--s-2);
+  justify-content: center;
+  gap: var(--s-2);
+  padding-inline: var(--s-2);
 }
 
 .filters__chips .chip__label {
