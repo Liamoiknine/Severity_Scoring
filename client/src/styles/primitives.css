@@ -707,12 +707,17 @@
 
 .chip {
   display: inline-flex;
-  align-items: baseline;
+  /* Centered, not baseline-aligned. With baseline the flex line sits at the
+     top of the box: the text had a 1px gap above it and a 10px gap below,
+     riding nine pixels high in a thirty-pixel chip. */
+  align-items: center;
   gap: var(--s-2);
   min-height: 30px;
   padding: 0 var(--s-3);
   border: 1px solid var(--border);
-  border-radius: var(--r-pill);
+  /* A slight radius rather than a full pill. These are dense rows of data, and
+     a rectangle reads as a field in a table where a lozenge reads as a token. */
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink-secondary);
   font-size: var(--text-sm);
@@ -720,6 +725,13 @@
   cursor: pointer;
   transition: background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+/* The label and count are different sizes, so give them the same tight line
+   box; centering two boxes of equal height puts their baselines together too. */
+.chip__label,
+.chip__count {
+  line-height: 1;
 }
 
 .chip:hover:not(:disabled) {

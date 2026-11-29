@@ -176,11 +176,11 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
  * longest entry in that group.
  *
  * That second part is what makes the group read as a grid rather than as a
- * handful of pills. Centring a block whose width depends on its text means no
+ * handful of pills. Centering a block whose width depends on its text means no
  * two rows start at the same place: measured, "HL 83" sat six pixels inside
  * "DM 138", and in the inheritance list "Carrier 9" was staggered eighteen
  * pixels from "Recessive 171". Fixing the column widths makes every content
- * block identical, so centring it lands every label and every count on the
+ * block identical, so centering it lands every label and every count on the
  * same vertical line.
  */
 function Group({ label, hint, columns = 2, labelCh, countCh, children }) {

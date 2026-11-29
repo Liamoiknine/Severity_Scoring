@@ -183,13 +183,13 @@
 /* Three things have to hold at once, and the first two attempts each got one
    of them at the cost of another.
 
-   The parent grid makes every chip in a group the same width. Centring puts
+   The parent grid makes every chip in a group the same width. Centering puts
    the label and its count together, instead of pushed to opposite edges where
    "1" and "38" read as two things in a box. And the label and count columns
-   are fixed in width by the group, so the block being centred is the same
+   are fixed in width by the group, so the block being centered is the same
    width in every chip -- which is what actually lines the text up.
 
-   Without that last part the other two fight: a centred block whose width
+   Without that last part the other two fight: a centered block whose width
    follows its text starts somewhere different in every row. Measured, "HL 83"
    sat six pixels inside "DM 138", and "Carrier 9" eighteen pixels inside
    "Recessive 171". Both columns are right-aligned so the label meets the gap
