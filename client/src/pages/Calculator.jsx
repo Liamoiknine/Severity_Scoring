@@ -21,27 +21,39 @@ import { SCORE_CRITERIA, TIERS, tierOf } from '../config/severity';
 import { PUBLICATION } from '../config/publication';
 import '../styles/Calculator.css';
 
-// Examples chosen so each one teaches a different part of the classification,
-// rather than four variations on the same case.
+// Examples chosen so each one shows a different part of the classification,
+// rather than four variations on the same case. One of them is deliberately
+// not scorable, because what the system refuses is as worth knowing as what it
+// scores -- a splice variant is a thing people will genuinely type.
+//
+// Each carries its outcome, shown on the card. Without that the last example
+// looked like a broken one: you click something under a heading promising
+// worked examples and get a rejection, with the explanation only afterwards.
 const EXAMPLES = [
   {
     label: 'Two in-frame variants, both in a transmembrane domain',
-    teaches: 'Scores 3 — the in-frame pair that the published trend inverts on.',
+    outcome: 'Scores 3',
+    teaches: 'The in-frame pair the published trend inverts on.',
     alleles: ['p.Pro346Leu', 'c.1037C>T'],
   },
   {
     label: 'A frameshift against an in-frame variant',
-    teaches: 'Scores 5 — one allele out of frame, the other inside a domain.',
+    outcome: 'Scores 5',
+    teaches: 'One allele out of frame, the other inside a domain.',
     alleles: ['c.1549delC', 'c.1597C>T'],
   },
   {
     label: 'The same variant written two ways',
-    teaches: 'Coding and protein notation resolve to the same answer.',
+    outcome: 'Same either way',
+    teaches: 'Coding and protein notation resolve to one answer.',
     alleles: ['p.Val415del', 'c.1243_1245delGTG'],
   },
   {
     label: 'A splice-region variant',
-    teaches: 'Cannot be scored — intronic positions have no codon to read.',
+    outcome: 'Not scorable',
+    rejects: true,
+    teaches: 'Intronic positions have no codon to read, so they fall outside '
+      + 'the classification rather than scoring zero.',
     alleles: ['c.631+2T>G', 'p.Arg558Cys'],
   },
 ];
@@ -339,16 +351,25 @@ function round(value) {
 function Examples({ examples, onPick }) {
   return (
     <div className="examples">
-      <h2 className="result__heading">Worked examples</h2>
+      <h2 className="result__heading">Examples</h2>
       <p className="examples__lede">
-        Each one shows a different part of the classification. Pick one to load
-        it into the form.
+        Each shows a different part of the classification, including one the
+        system will not score. Pick any to load it into the form.
       </p>
       <ul className="examples__list">
         {examples.map((example) => (
           <li key={example.label}>
             <button type="button" className="example" onClick={() => onPick(example)}>
-              <span className="example__label">{example.label}</span>
+              <span className="example__head">
+                <span className="example__label">{example.label}</span>
+                <span
+                  className={`tag ${
+                    example.rejects ? 'tag--neutral' : 'tag--predicts-strong'
+                  }`}
+                >
+                  {example.outcome}
+                </span>
+              </span>
               <span className="example__alleles mono">
                 {example.alleles.join('  +  ')}
               </span>

@@ -63,6 +63,8 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
         <Group
           label="Severity score"
           columns={3}
+          labelCh={1.5}
+          countCh={3}
           hint="From the two-allele classification."
         >
           {SCORES.map((score) => (
@@ -88,6 +90,8 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
         <Group
           label="Has symptom"
           columns={2}
+          labelCh={3}
+          countCh={3}
           hint="Two selected means patients with both."
         >
           {MANIFESTATIONS.map((m) => (
@@ -105,6 +109,8 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
         <Group
           label="Has onset age"
           columns={2}
+          labelCh={3}
+          countCh={3}
           hint="Recorded far less often than presence."
         >
           {MANIFESTATIONS.map((m) => (
@@ -119,7 +125,7 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           ))}
         </Group>
 
-        <Group label="Inheritance" columns={1}>
+        <Group label="Inheritance" columns={1} labelCh={9} countCh={3}>
           {INHERITANCE.map((value) => (
             <Chip
               key={value}
@@ -131,7 +137,7 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
           ))}
         </Group>
 
-        <Group label="Sex" columns={2}>
+        <Group label="Sex" columns={2} labelCh={6} countCh={3}>
           {SEXES.map((value) => (
             <Chip
               key={value}
@@ -164,16 +170,27 @@ export default function FilterPanel({ patients, filters, toggle, setFilters, cle
 /**
  * One labelled set of options.
  *
- * `columns` lays the chips out on a grid rather than letting them wrap. Pills
- * are as wide as their contents, so wrapping produced ragged rows that read as
- * carelessness; a grid gives every chip in a group the same width and lines
- * the counts up into a column.
+ * `columns` lays the chips out on a grid rather than letting them wrap, so
+ * every chip in a group is the same width. `labelCh` and `countCh` then fix
+ * the two columns *inside* each chip, in characters, wide enough for the
+ * longest entry in that group.
+ *
+ * That second part is what makes the group read as a grid rather than as a
+ * handful of pills. Centring a block whose width depends on its text means no
+ * two rows start at the same place: measured, "HL 83" sat six pixels inside
+ * "DM 138", and in the inheritance list "Carrier 9" was staggered eighteen
+ * pixels from "Recessive 171". Fixing the column widths makes every content
+ * block identical, so centring it lands every label and every count on the
+ * same vertical line.
  */
-function Group({ label, hint, columns = 2, children }) {
+function Group({ label, hint, columns = 2, labelCh, countCh, children }) {
+  const style = {};
+  if (labelCh) style['--chip-label-w'] = `${labelCh}ch`;
+  if (countCh) style['--chip-count-w'] = `${countCh}ch`;
   return (
     <div className="filters__group">
       <h3 className="filters__group-label">{label}</h3>
-      <div className="filters__chips" data-columns={columns}>
+      <div className="filters__chips" data-columns={columns} style={style}>
         {children}
       </div>
       {hint ? <p className="filters__hint">{hint}</p> : null}

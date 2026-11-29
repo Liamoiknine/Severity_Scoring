@@ -180,11 +180,20 @@
    and the counts land wherever the label happens to end. In a group it fills
    its cell and pushes the count to the right edge, which is what puts the
    numbers in a readable column. */
-/* The grid gives every chip in a group the same width; this centers what sits
-   inside one. Pushing the label and count to opposite edges lined the counts
-   up into a column, but at these widths it also pulled the two halves of a
-   short option apart -- "1" against the left edge and "38" against the right
-   read as two things in a box rather than one option. */
+/* Three things have to hold at once, and the first two attempts each got one
+   of them at the cost of another.
+
+   The parent grid makes every chip in a group the same width. Centring puts
+   the label and its count together, instead of pushed to opposite edges where
+   "1" and "38" read as two things in a box. And the label and count columns
+   are fixed in width by the group, so the block being centred is the same
+   width in every chip -- which is what actually lines the text up.
+
+   Without that last part the other two fight: a centred block whose width
+   follows its text starts somewhere different in every row. Measured, "HL 83"
+   sat six pixels inside "DM 138", and "Carrier 9" eighteen pixels inside
+   "Recessive 171". Both columns are right-aligned so the label meets the gap
+   and the digits end on one line. */
 .filters__chips .chip {
   width: 100%;
   justify-content: center;
@@ -193,9 +202,17 @@
 }
 
 .filters__chips .chip__label {
+  min-width: var(--chip-label-w, 0);
+  text-align: right;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.filters__chips .chip__count {
+  min-width: var(--chip-count-w, 0);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* An option whose label will not fit alongside its siblings takes the row. */

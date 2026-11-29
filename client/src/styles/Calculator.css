@@ -255,10 +255,23 @@
   box-shadow: var(--focus-ring);
 }
 
+/* The label and its outcome sit on one line, so what an example produces is
+   visible before it is clicked rather than after. */
+.example__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
 .example__label {
   color: var(--ink);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+}
+
+.example__head .tag {
+  flex-shrink: 0;
 }
 
 .example__alleles {
